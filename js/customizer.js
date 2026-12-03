@@ -117,13 +117,13 @@ class Customizer {
     st.resizers.add(() => this.fit(true));
     st.addPause('the turning product');
     this.rebuild(); this.fit(true); this.wire();
-    // product, fabric and legs float in a uikit bar along the foot of the card; the model lifts above it
+    // product, fabric and legs float in the scene on a uikit panel at the left, as on the wardrobe
     ui3d(st, root, {
-      place: 'bottom', width: 'auto', tiltX: -10, shiftY: 40, inset: 12,
+      place: 'left', width: 292, tilt: 8, shift: 160, title: '[data-c-crumb]', onFit: () => this.fit(true),
       groups: [
-        { select: '[data-c-product]' },
-        { select: '[data-c-fabric]' },
-        { select: '[data-c-frame]' },
+        { label: 'Product', select: '[data-c-product]' },
+        { label: 'Fabric', select: '[data-c-fabric]' },
+        { label: 'Legs or base', select: '[data-c-frame]' },
       ],
       readouts: [{ label: 'Spec', select: '[data-c-name]' }, { label: 'Code', select: '[data-c-code]' }],
     });
@@ -137,7 +137,7 @@ class Customizer {
     this.spec(); this.stage.wake();
   }
   fit(snap) {
-    const u = this.model.userData, cam = this.stage.camera, a = cam.aspect || 1;
+    const u = this.model.userData, cam = this.stage.camera, a = (cam.aspect || 1) * (this.stage.freeFrac ?? 1);
     const tv = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), th = tv * a;
     const ty = u.h * 0.42, d = Math.max((u.h / 2 + 0.2) / tv, (u.w / 2 + 0.25) / th) + u.d / 2;
     const pos = new THREE.Vector3(0.55, 0.38, 1).normalize().multiplyScalar(d).add(new THREE.Vector3(0, ty, 0));
@@ -149,6 +149,7 @@ class Customizer {
     const set = (k, v) => { const e = r.querySelector(`[data-c-${k}]`); if (e) e.textContent = v; };
     set('name', `${f.name} · ${fr.name} ${sofaOn ? 'legs' : 'base'}`);
     set('code', `${sofaOn ? 'SOF-3S' : 'CHR-ERG'}-${f.code}-${fr.code}`);
+    set('crumb', sofaOn ? 'Living · Sofas · Three-seater' : 'Office · Chairs · Ergonomic');
     this.stage.el.setAttribute('aria-label', `${sofaOn ? 'A modern three-seat sofa' : 'An ergonomic office chair'} in ${f.name.toLowerCase()} with a ${fr.name.toLowerCase()} ${sofaOn ? 'legs' : 'base'}; drag to turn it`);
   }
   wire() {

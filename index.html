@@ -45,7 +45,7 @@
 <link rel="modulepreload" href="assets/moments/moments.js">
 <link rel="modulepreload" href="assets/moments/lib.js">
 <link rel="modulepreload" href="assets/moments/marquee-row/moment.js">
-<link rel="modulepreload" href="assets/moments/liquid-type/moment.js">
+
 <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/luxe.css">
@@ -55,7 +55,7 @@
      deal: hero product (the live 3D tower on the stage: floors, flats, walkthrough), nav nav-mega, close close-word, footer footer-statement,
            rhythm dark-band, buttons pill, mark: the client's own logo, ground sand; palette: the client's logo colours
            (warm black, ember orange) through start.mjs brand; type urbanist (Urbanist + DM Mono)
-     moments: marquee-row in #industries, liquid-type in #try-on (the statement on the dark band) -->
+     moments: marquee-row in #industries, each tool in its own section, options floating over the live view -->
 
 <header class="nav">
   <div class="wrap nav__bar">
@@ -63,20 +63,20 @@
     <a class="nav__logo brand-logo" href="#top"><img src="brand/logo.webp" alt="BR Code.ai" width="2000" height="667"></a>
     <nav class="nav__links" aria-label="Main">
       <div class="nav__item">
-        <a class="nav__link" href="#tools">Tools <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="nav__link" href="#configurator">Tools <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <div class="nav__menu">
           <div class="wrap grid">
             <div class="menu-col span-3">
               <p class="t-label">Shape the product</p>
               <a href="#configurator">3D configurator<span>Wardrobes, every door and drawer</span></a>
-              <a href="#tools">3D customizer<span>Sofas in every fabric and colour</span></a>
-              <a href="#tools">3D product designer<span>Glass railings and any product</span></a>
+              <a href="#customizer">3D customizer<span>Sofas in every fabric and colour</span></a>
+              <a href="#product-designer">3D product designer<span>Glass railings and any product</span></a>
             </div>
             <div class="menu-col span-3">
               <p class="t-label">Place it in a room</p>
-              <a href="#top">Virtual tours<span>Floors, flats and walkthroughs</span></a>
+              <a href="#top">Live space designer<span>Plan floors and flats, walk them in 3D</span></a>
               <a href="#try-on">AR try-on<span>True size on the buyer's floor</span></a>
-              <a href="#tools">Virtual try-on<span>Apparel and eyewear</span></a>
+              <a href="#virtual-try-on">Virtual try-on<span>Apparel and eyewear</span></a>
             </div>
             <a class="menu-card span-3 start-10" href="#services">
               <div class="panel"><img class="frame__img" src="assets/img/photo-f186239762-500.jpg" alt="An open kitchen and dining room with charcoal cabinets and a long timber table" data-source="stand-in" data-subject="a modular kitchen"></div>
@@ -112,7 +112,7 @@
           <h1 id="hero-h">Turn your 2D store into an <em>AI-powered 3D</em> showroom</h1>
           <p class="hero__lead">BR Code turns flat product pages into 3D configurators and customizers. Shoppers design the product, see the price update instantly, try it in AR or VR, and buy it, in one complete visual solution.</p>
         </div>
-        <div class="btn-row"><a class="btn btn--secondary" href="#tools">Explore the 3D tools<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
+        <div class="btn-row"><a class="btn btn--secondary" href="#configurator">Explore the 3D tools<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
       </div>
       <div class="hero__stage hero__stage--live">
         <div class="est" data-estate data-live data-mode="tower">
@@ -121,7 +121,7 @@
           </div>
           <div class="est__pins" data-est-pins></div>
           <nav class="est__rail" aria-label="Floors of the sample tower"><p class="est__rail-h">Floor</p><div class="est__floors" data-est-floors></div></nav>
-          <div class="est__card" data-est-card aria-live="polite"><p class="est__crumb">Sample tower · 12 floors · 48 flats</p><p class="est__title">Pick a floor</p></div>
+          <div class="est__card" data-est-card aria-live="polite"><p class="est__crumb">Live space designer · Sample tower · 12 floors</p><p class="est__title">Pick a floor</p></div>
           <div class="est__fade" aria-hidden="true"></div>
         </div>
       </div>
@@ -209,121 +209,109 @@
     </div>
   </section>
 
-  <!-- BENTO: the five tools, two screens (g2) -->
-  <section class="section g2" id="tools" aria-labelledby="tools-h">
+  <!-- APP-FRAME: the 3D customizer, a sofa or an office chair (js/customizer.js) -->
+  <section class="section" id="customizer" aria-labelledby="customizer-h" style="--hm: 2">
     <div class="wrap">
-      <div class="group">
-        <div class="section-head">
-          <h2 id="tools-h">Five tools, one 3D model. <span class="muted">Build the model once and every tool reads it.</span></h2>
-        </div>
-        <div class="grid">
-          <article class="card card--row card--open span-7" id="space-designer">
-            <h3>Live space designer: plan the room, walk it in 3D</h3>
-            <p>Drag your products from the catalogue onto the floor plan at true size; the 3D view and the render follow every move.</p>
-            <div class="panel sd" aria-hidden="true">
-              <div class="sd__top"><span class="sd__dots"><i></i><i></i><i></i></span><span class="sd__file">Apartment 1204 · Living room</span><span class="sd__tabs"><b>2D</b><b class="is-on">3D</b><b>Render</b></span><span class="sd__btn">Render HD</span></div>
-              <div class="sd__body">
-                <div class="sd__cat">
-                  <span class="sd__h">Catalogue</span>
-                  <span class="sd__card is-pick"><i class="sd__ic sd__ic--sofa"></i>Sofa 230</span>
-                  <span class="sd__card"><i class="sd__ic sd__ic--chair"></i>Lounge chair</span>
-                  <span class="sd__card"><i class="sd__ic sd__ic--table"></i>Coffee table</span>
-                  <span class="sd__card"><i class="sd__ic sd__ic--lamp"></i>Floor lamp</span>
-                  <span class="sd__card"><i class="sd__ic sd__ic--rug"></i>Wool rug</span>
-                </div>
-                <div class="sd__canvas">
-                  <svg class="sd__plan" viewBox="0 0 420 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                    <defs><pattern id="sdgrid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#9a8f80" stroke-opacity=".18"/></pattern></defs>
-                    <rect width="420" height="300" fill="url(#sdgrid)"/>
-                    <path class="sd__floor" d="M40 30H380V270H40Z"/>
-                    <path class="sd__wall" d="M40 30H380V270H40Z M220 30V120 M220 170V270 M40 150H110 M150 150H220"/>
-                    <path class="sd__win" d="M260 30H340 M380 70V150"/>
-                    <rect class="sd__rug" x="250" y="135" width="100" height="70" rx="4"/>
-                    <rect class="sd__it" x="62" y="50" width="70" height="44" rx="5"/><text class="sd__lbl" x="97" y="76">Bed</text>
-                    <rect class="sd__it" x="150" y="190" width="54" height="34" rx="4"/><text class="sd__lbl" x="177" y="211">Desk</text>
-                    <circle class="sd__it" cx="300" cy="170" r="16"/>
-                    <g class="sd__drop"><rect x="248" y="214" width="104" height="38" rx="7"/><rect class="sd__seat" x="255" y="221" width="29" height="24" rx="3"/><rect class="sd__seat" x="286" y="221" width="29" height="24" rx="3"/><rect class="sd__seat" x="317" y="221" width="29" height="24" rx="3"/></g>
-                    <g class="sd__dim"><path d="M248 262H352 M248 257V267 M352 257V267"/><text x="300" y="282">2.30 m</text></g>
-                    <text class="sd__room" x="300" y="60">Living · 24.6 m²</text><text class="sd__room" x="130" y="220">Study · 9.8 m²</text>
-                  </svg>
-                  <span class="sd__ghost"><i class="sd__ic sd__ic--sofa"></i></span>
-                </div>
-                <div class="sd__view">
-                  <img src="assets/img/photo-f62125506-960.jpg" srcset="assets/img/photo-f62125506-500.jpg 500w, assets/img/photo-f62125506-960.jpg 960w" sizes="(max-width: 639px) 60vw, 420px" width="960" height="640" alt="" loading="lazy" decoding="async" data-source="stand-in" data-subject="the 3D view of a furnished living room">
-                  <span class="sd__tag">3D view · live</span>
-                </div>
-              </div>
-              <div class="sd__foot"><span>Sofa 230 · Stone grey linen</span><span>Placed · 2.30 × 0.94 m</span><span class="sd__price">€2,480</span></div>
-            </div>
-          </article>
-          <article class="card card--row card--open span-5" id="customizer" data-customizer>
-            <h3>3D customizer: a sofa or an office chair</h3>
-            <p>Buyers turn the model, switch the fabric and the legs or base, and see the change in studio light.</p>
-            <div class="panel cz" data-live>
-              <div class="viewer viewer--cz" data-viewer="customizer" role="img" aria-label="A modern three-seat sofa in stone grey linen with black legs; drag to turn it"></div>
-              <div class="cz__seg" role="group" aria-label="Product"><button type="button" data-c-product="sofa" aria-pressed="true">Sofa</button><button type="button" data-c-product="chair" aria-pressed="false">Office chair</button></div>
-              <div class="cz__bar">
-                <div class="cz__row" role="group" aria-label="Fabric">
-                  <button type="button" class="chip-sw" data-c-fabric="linen" aria-pressed="true" style="--sw:#8f8b85" title="Stone grey linen"><span class="sr-only">Stone grey linen</span></button>
-                  <button type="button" class="chip-sw" data-c-fabric="boucle" aria-pressed="false" style="--sw:#a9532f" title="Ember bouclé"><span class="sr-only">Ember bouclé</span></button>
-                  <button type="button" class="chip-sw" data-c-fabric="velvet" aria-pressed="false" style="--sw:#566246" title="Olive velvet"><span class="sr-only">Olive velvet</span></button>
-                  <button type="button" class="chip-sw" data-c-fabric="wool" aria-pressed="false" style="--sw:#2c3d50" title="Ink blue wool"><span class="sr-only">Ink blue wool</span></button>
-                  <button type="button" class="chip-sw" data-c-fabric="ivory" aria-pressed="false" style="--sw:#e4dccd" title="Ivory bouclé"><span class="sr-only">Ivory bouclé</span></button>
-                  <span class="cz__sep" aria-hidden="true"></span>
-                  <button type="button" class="chip-sw chip-sw--sm" data-c-frame="black" aria-pressed="true" style="--sw:#1a1a1a" title="Black legs or base"><span class="sr-only">Black</span></button>
-                  <button type="button" class="chip-sw chip-sw--sm" data-c-frame="brass" aria-pressed="false" style="--sw:#c79a5c" title="Brass legs or base"><span class="sr-only">Brass</span></button>
-                  <button type="button" class="chip-sw chip-sw--sm" data-c-frame="oak" aria-pressed="false" style="--sw:#c49a6c" title="Oak legs or base"><span class="sr-only">Oak</span></button>
-                </div>
-                <div class="mats__row"><span class="mats__name" data-c-name>Stone grey linen · Black legs</span><span class="mats__code" data-c-code>SOF-3S-LIN-BK</span></div>
-              </div>
-            </div>
-          </article>
+      <div class="grid">
+        <div class="section-head span-5"><h2 id="customizer-h">Sofa 3D customizer: every fabric, every finish</h2></div>
+        <div class="span-6 start-7 config-intro">
+          <p>Switch between a three-seat sofa and an office chair, then try five fabrics and three leg finishes. The cloth reads as cloth in studio light, and the product code follows every choice.</p>
         </div>
       </div>
-      <div class="grid">
-        <article class="card card--row card--open span-4">
-            <h3>AR try-on on the buyer's own floor</h3>
-            <p>AR try-on opens from the product page on a phone and places the sofa at its real size.</p>
-            <div class="panel ar">
-              <img class="frame__img" src="assets/img/photo-f189229278-960.jpg" srcset="assets/img/photo-f189229278-500.jpg 500w, assets/img/photo-f189229278-960.jpg 960w" sizes="(max-width: 639px) 200vw, 960px" width="960" height="640" alt="A living room with timber walls, an open kitchen and a grey corner sofa by the window" loading="lazy" decoding="async" data-source="stand-in" data-subject="a living room for AR placement">
-              <div class="ar__reticle" aria-hidden="true"><span></span></div>
-              <div class="ar__chip" aria-hidden="true">Placed · 2.30 × 0.94 m</div>
-            </div>
-          </article>
-        <article class="card card--row card--open span-4" id="product-designer" data-railing>
-          <h3>3D product designer: a glass railing</h3>
-          <p>Buyers set the run, the glass and the handrail of a balustrade, and get a drawing, a price and a parts list. The same works for any product you make.</p>
-          <div class="panel pd" data-live>
-            <!-- the live 3D railing (js/railing.js) draws here; the drawing below stays as its still fallback -->
-            <div class="viewer viewer--pd" data-viewer="railing" role="img" aria-label="A frameless glass balustrade of four panes on an oak deck at sunset; drag to turn it"></div>
-            <svg class="pd__svg" viewBox="0 0 320 250" aria-hidden="true">
-              <defs>
-                <linearGradient id="pdRail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--rail-hi)"/><stop offset=".5" style="stop-color: var(--rail)"/><stop offset="1" style="stop-color: var(--rail-lo)"/></linearGradient>
-                <linearGradient id="pdDeck" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b98d5f"/><stop offset=".5" stop-color="#c9a072"/><stop offset="1" stop-color="#a87d51"/></linearGradient>
-              </defs>
-              <g class="pd__scene" transform="skewY(-8) translate(0 22)">
-                <rect class="pd__deck" x="16" y="182" width="290" height="14" fill="url(#pdDeck)"/>
-                <path class="pd__deck2" d="M16 196H306V204H16Z"/>
-                <rect class="pd__base" x="24" y="176" width="274" height="8" rx="1.5" fill="url(#pdRail)"/>
-                <g class="pd__pane" style="--i:0"><rect class="pd__glass" x="34" y="70" width="58" height="104" rx="2"/><path class="pd__glare" d="M44 72 L58 72 L40 172 L35 172 Z"/><rect class="pd__clamp" x="42" y="166" width="8" height="16" rx="1.5"/><rect class="pd__clamp" x="76" y="166" width="8" height="16" rx="1.5"/></g>
-                <g class="pd__pane" style="--i:1"><rect class="pd__glass" x="98" y="70" width="58" height="104" rx="2"/><path class="pd__glare" d="M108 72 L122 72 L104 172 L99 172 Z"/><rect class="pd__clamp" x="106" y="166" width="8" height="16" rx="1.5"/><rect class="pd__clamp" x="140" y="166" width="8" height="16" rx="1.5"/></g>
-                <g class="pd__pane" style="--i:2"><rect class="pd__glass" x="162" y="70" width="58" height="104" rx="2"/><path class="pd__glare" d="M172 72 L186 72 L168 172 L163 172 Z"/><rect class="pd__clamp" x="170" y="166" width="8" height="16" rx="1.5"/><rect class="pd__clamp" x="204" y="166" width="8" height="16" rx="1.5"/></g>
-                <g class="pd__pane" style="--i:3"><rect class="pd__glass" x="226" y="70" width="58" height="104" rx="2"/><path class="pd__glare" d="M236 72 L250 72 L232 172 L227 172 Z"/><rect class="pd__clamp" x="234" y="166" width="8" height="16" rx="1.5"/><rect class="pd__clamp" x="268" y="166" width="8" height="16" rx="1.5"/></g>
-                <g class="pd__rail"><rect x="26" y="60" width="270" height="12" rx="6" fill="url(#pdRail)"/><rect x="26" y="61.5" width="270" height="2.5" rx="1.2" fill="#fff" opacity=".45"/></g>
-              </g>
-              <g class="pd__dims"><path d="M34 236H286M34 230V242M286 230V242"/><text x="160" y="231">4.20 m run · 1.00 m high</text></g>
-            </svg>
-            <div class="pd__ctl">
-              <div class="pd__seg" role="group" aria-label="Glass"><button type="button" data-pd-glass="clear" aria-pressed="true">Clear</button><button type="button" data-pd-glass="bronze" aria-pressed="false">Bronze</button><button type="button" data-pd-glass="frosted" aria-pressed="false">Frosted</button></div>
-              <div class="pd__seg" role="group" aria-label="Handrail"><button type="button" data-pd-rail="steel" aria-pressed="true">Steel</button><button type="button" data-pd-rail="black" aria-pressed="false">Black</button><button type="button" data-pd-rail="brass" aria-pressed="false">Brass</button></div>
-            </div>
-            <div class="mats__row pd__row"><span class="mats__name" data-pd-name>Clear glass · steel rail · 4 panels</span><span class="mats__code" data-pd-price>€1,940</span></div>
+      <div class="ui app fill" data-customizer data-live aria-label="The BR Code.ai 3D customizer: options on the left, the live 3D sofa on the right">
+        <div class="app__pane app__pane--list">
+          <div class="cfg cfg--dense">
+            <div class="cfg__bar"><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__crumb" data-c-crumb>Living · Sofas · Three-seater</span></div>
+            <fieldset class="cfg__group"><legend>Product</legend><div class="cfg__seg"><button type="button" data-c-product="sofa" aria-pressed="true">Sofa</button><button type="button" data-c-product="chair" aria-pressed="false">Office chair</button></div></fieldset>
+            <fieldset class="cfg__group"><legend>Fabric</legend><div class="chip-row"><button type="button" class="chip-sw" data-c-fabric="linen" aria-pressed="true" style="--sw:#8f8b85" title="Stone grey linen"><span class="sr-only">Stone grey linen</span></button><button type="button" class="chip-sw" data-c-fabric="boucle" aria-pressed="false" style="--sw:#a9532f" title="Ember bouclé"><span class="sr-only">Ember bouclé</span></button><button type="button" class="chip-sw" data-c-fabric="velvet" aria-pressed="false" style="--sw:#566246" title="Olive velvet"><span class="sr-only">Olive velvet</span></button><button type="button" class="chip-sw" data-c-fabric="wool" aria-pressed="false" style="--sw:#2c3d50" title="Ink blue wool"><span class="sr-only">Ink blue wool</span></button><button type="button" class="chip-sw" data-c-fabric="ivory" aria-pressed="false" style="--sw:#e4dccd" title="Ivory bouclé"><span class="sr-only">Ivory bouclé</span></button></div></fieldset>
+            <fieldset class="cfg__group"><legend>Legs or base</legend><div class="chip-row"><button type="button" class="chip-sw" data-c-frame="black" aria-pressed="true" style="--sw:#1a1a1a" title="Black legs or base"><span class="sr-only">Black legs or base</span></button><button type="button" class="chip-sw" data-c-frame="brass" aria-pressed="false" style="--sw:#c79a5c" title="Brass legs or base"><span class="sr-only">Brass legs or base</span></button><button type="button" class="chip-sw" data-c-frame="oak" aria-pressed="false" style="--sw:#c49a6c" title="Oak legs or base"><span class="sr-only">Oak legs or base</span></button></div></fieldset>
+            <dl class="cfg__spec cfg__spec--2">
+              <div><dt>Spec</dt><dd data-c-name>Stone grey linen · Black legs</dd></div>
+              <div><dt>Code</dt><dd data-c-code>SOF-3S-LIN-BK</dd></div>
+            </dl>
           </div>
-        </article>
-        <article class="card card--row card--open span-4">
-          <h3>Virtual try-on for apparel and eyewear</h3>
-          <p>Shoppers try jackets and frames on their own camera image, in every colour and lens you sell.</p>
-          <div class="panel vt" data-tryon>
+        </div>
+        <div class="app__pane app__pane--open">
+          <div class="viewer viewer--app" data-viewer="customizer" role="img" aria-label="A modern three-seat sofa in stone grey linen with black legs; drag to turn it"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APP-FRAME, mirrored: the 3D product designer, a frameless glass railing (js/railing.js, choices in js/lux.js) -->
+  <section class="section" id="product-designer" aria-labelledby="product-designer-h" style="--hm: 2">
+    <div class="wrap">
+      <div class="grid">
+        <div class="section-head span-5"><h2 id="product-designer-h">Railing product designer: glass, handrail and price</h2></div>
+        <div class="span-6 start-7 config-intro">
+          <p>Set the glass and the handrail of a frameless balustrade and watch the sky through the panes. The price and the parts list update with each change, and the same works for any product you make.</p>
+        </div>
+      </div>
+      <div class="ui app app--flip fill" data-railing data-live aria-label="The BR Code.ai product designer: the live 3D glass railing on the left, the glass and handrail on the right">
+        <div class="app__pane app__pane--open">
+          <div class="viewer viewer--app" data-viewer="railing" role="img" aria-label="A frameless glass balustrade of four panes on an oak deck at sunset; drag to turn it"></div>
+        </div>
+        <div class="app__pane app__pane--list">
+          <div class="cfg cfg--dense">
+            <div class="cfg__bar"><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__crumb" data-pd-crumb>Terrace · Balustrades · Run R-0420</span></div>
+            <fieldset class="cfg__group"><legend>Glass</legend><div class="cfg__seg"><button type="button" data-pd-glass="clear" aria-pressed="true">Clear</button><button type="button" data-pd-glass="bronze" aria-pressed="false">Bronze</button><button type="button" data-pd-glass="frosted" aria-pressed="false">Frosted</button></div></fieldset>
+            <fieldset class="cfg__group"><legend>Handrail</legend><div class="cfg__seg"><button type="button" data-pd-rail="steel" aria-pressed="true">Steel</button><button type="button" data-pd-rail="black" aria-pressed="false">Black</button><button type="button" data-pd-rail="brass" aria-pressed="false">Brass</button></div></fieldset>
+            <dl class="cfg__spec">
+              <div><dt>Run</dt><dd>4.20 m · 4 panels</dd></div>
+              <div><dt>Spec</dt><dd data-pd-name>Clear glass · steel rail · 4 panels</dd></div>
+              <div><dt>Price</dt><dd data-pd-price>€1,940</dd></div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APP-FRAME: AR try-on, the product placed at true size on the buyer's floor (choices in js/lux.js) -->
+  <section class="section" id="try-on" aria-labelledby="try-on-h" style="--hm: 2">
+    <div class="wrap">
+      <div class="grid">
+        <div class="section-head span-5"><h2 id="try-on-h">AR try-on: the sofa at true size on your floor</h2></div>
+        <div class="span-6 start-7 config-intro">
+          <p>AR try-on runs in the phone’s browser, with no app to install. A buyer points the camera at the floor and the sofa stands there at its real size, in the fabric they chose.</p>
+        </div>
+      </div>
+      <div class="ui app app--float fill" data-ar aria-label="AR try-on: the size and fabric on the left, the sofa placed in a living room on the right">
+        <div class="app__pane app__pane--list">
+          <div class="cfg cfg--dense">
+            <div class="cfg__bar"><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__crumb">AR try-on · Phone camera</span></div>
+            <fieldset class="cfg__group"><legend>Size</legend><div class="cfg__seg"><button type="button" data-ar-size="190" aria-pressed="false">2 seats · 1.90 m</button><button type="button" data-ar-size="230" aria-pressed="true">3 seats · 2.30 m</button></div></fieldset>
+            <fieldset class="cfg__group"><legend>Fabric</legend><div class="chip-row"><button type="button" class="chip-sw" data-ar-fabric="boucle" aria-pressed="true" style="--sw:#a9532f" title="Ember bouclé"><span class="sr-only">Ember bouclé</span></button><button type="button" class="chip-sw" data-ar-fabric="linen" aria-pressed="false" style="--sw:#8f8b85" title="Stone grey linen"><span class="sr-only">Stone grey linen</span></button><button type="button" class="chip-sw" data-ar-fabric="velvet" aria-pressed="false" style="--sw:#566246" title="Olive velvet"><span class="sr-only">Olive velvet</span></button><button type="button" class="chip-sw" data-ar-fabric="wool" aria-pressed="false" style="--sw:#2c3d50" title="Ink blue wool"><span class="sr-only">Ink blue wool</span></button></div></fieldset>
+            <dl class="cfg__spec cfg__spec--2">
+              <div><dt>Placed</dt><dd data-ar-dim>2.30 × 0.94 m</dd></div>
+              <div><dt>Runs in</dt><dd>Phone browser</dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open">
+          <!-- STAND-IN: the client's own AR capture of a product placed in a buyer's room goes here -->
+          <div class="tryon tryon--app">
+            <img class="frame__img" src="assets/img/photo-f19290124.jpg" srcset="assets/img/photo-f19290124-500.jpg 500w, assets/img/photo-f19290124-960.jpg 960w, assets/img/photo-f19290124.jpg 1280w" sizes="(max-width: 639px) 200vw, (max-width: 1279px) 100vw, 1280px" width="1280" height="853" alt="A bright living room with timber floors, white cabinets and an open patch of rug ready for a new sofa" loading="lazy" decoding="async" data-source="stand-in" data-subject="a living room floor for AR placement">
+            <div class="tryon__dim" aria-hidden="true"><span data-ar-label>2.30 m · Ember bouclé</span></div>
+            <div class="tryon__reticle" aria-hidden="true"><span></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APP-FRAME, mirrored: virtual try-on for apparel and eyewear (js/lux.js) -->
+  <section class="section" id="virtual-try-on" aria-labelledby="virtual-try-on-h" style="--hm: 2">
+    <div class="wrap">
+      <div class="grid">
+        <div class="section-head span-5"><h2 id="virtual-try-on-h">Virtual try-on: jackets and frames on your own camera</h2></div>
+        <div class="span-6 start-7 config-intro">
+          <p>Shoppers try jackets and frames on their own camera image, in every colour and lens you sell. The face and body are tracked, so the garment and the lenses follow every turn of the head.</p>
+        </div>
+      </div>
+      <div class="ui app app--flip app--float fill vt" data-tryon aria-label="Virtual try-on: the shopper on the left, the product and colour on the right">
+        <div class="app__pane app__pane--open">
+          <div class="vt__frame">
             <div class="vt__stage">
               <img class="vt__img" src="assets/img/photo-f61838183-960.jpg" srcset="assets/img/photo-f61838183-500.jpg 500w, assets/img/photo-f61838183-960.jpg 960w" sizes="(max-width: 639px) 100vw, 420px" width="960" height="1247" alt="A woman in a red jacket and green-mirrored sunglasses looking back over her shoulder" loading="lazy" decoding="async" data-source="stand-in" data-subject="a shopper trying on a jacket and sunglasses">
               <img class="vt__img vt__jacket" src="assets/img/photo-f61838183-960.jpg" width="960" height="1247" alt="" aria-hidden="true" loading="lazy" decoding="async">
@@ -331,16 +319,19 @@
               <span class="vt__scan" aria-hidden="true"></span>
               <svg class="vt__mesh" viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true"><g class="vt__mesh-e"><circle cx="56.5" cy="48.5" r=".7"/><circle cx="61" cy="48" r=".7"/><circle cx="65.5" cy="49" r=".7"/><circle cx="59" cy="53" r=".7"/><circle cx="63" cy="53.5" r=".7"/><path d="M56.5 48.5L61 48L65.5 49M59 53L63 53.5M56.5 48.5L59 53M65.5 49L63 53.5"/></g><g class="vt__mesh-b"><path d="M66 79 Q74 76 80 79 L91 92 L95 130 M66 79 L58 86 L52 130 M80 79 L84 110"/><circle cx="66" cy="79" r=".9"/><circle cx="80" cy="79" r=".9"/><circle cx="91" cy="92" r=".9"/><circle cx="58" cy="86" r=".9"/></g></svg>
             </div>
-            <div class="vt__chips" role="group" aria-label="Try on"><button type="button" data-vt-mode="apparel" aria-pressed="true">Apparel</button><button type="button" data-vt-mode="eyewear" aria-pressed="false">Eyewear</button></div>
-            <div class="vt__sw" role="group" aria-label="Colour">
-              <button type="button" class="chip-sw chip-sw--sm" data-vt-sw="0" aria-pressed="true" style="--sw:#c8261c"><span class="sr-only">Original</span></button>
-              <button type="button" class="chip-sw chip-sw--sm" data-vt-sw="1" aria-pressed="false" style="--sw:#2f4a7a"><span class="sr-only">Second colour</span></button>
-              <button type="button" class="chip-sw chip-sw--sm" data-vt-sw="2" aria-pressed="false" style="--sw:#3e5a3a"><span class="sr-only">Third colour</span></button>
-              <button type="button" class="chip-sw chip-sw--sm" data-vt-sw="3" aria-pressed="false" style="--sw:#2a2624"><span class="sr-only">Fourth colour</span></button>
-              <span class="vt__name" data-vt-name>Field jacket · Signal red</span>
-            </div>
           </div>
-        </article>
+        </div>
+        <div class="app__pane app__pane--list">
+          <div class="cfg cfg--dense">
+            <div class="cfg__bar"><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__crumb">Try-on · Front camera</span></div>
+            <fieldset class="cfg__group"><legend>Try on</legend><div class="cfg__seg"><button type="button" data-vt-mode="apparel" aria-pressed="true">Apparel</button><button type="button" data-vt-mode="eyewear" aria-pressed="false">Eyewear</button></div></fieldset>
+            <fieldset class="cfg__group"><legend>Colour</legend><div class="chip-row"><button type="button" class="chip-sw" data-vt-sw="0" aria-pressed="true" style="--sw:#c8261c" title="Original"><span class="sr-only">Original</span></button><button type="button" class="chip-sw" data-vt-sw="1" aria-pressed="false" style="--sw:#2f4a7a" title="Second colour"><span class="sr-only">Second colour</span></button><button type="button" class="chip-sw" data-vt-sw="2" aria-pressed="false" style="--sw:#3e5a3a" title="Third colour"><span class="sr-only">Third colour</span></button><button type="button" class="chip-sw" data-vt-sw="3" aria-pressed="false" style="--sw:#2a2624" title="Fourth colour"><span class="sr-only">Fourth colour</span></button></div></fieldset>
+            <dl class="cfg__spec cfg__spec--2">
+              <div><dt>Look</dt><dd data-vt-name>Field jacket · Signal red</dd></div>
+              <div><dt>Runs in</dt><dd>Phone browser</dd></div>
+            </dl>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -360,7 +351,7 @@
           <h3>3D configurators for furniture brands</h3>
           <p>Every fabric and module in one 3D configurator on your store.</p>
         </a>
-        <a class="card card--row card--open span-4 ind" href="#tools">
+        <a class="card card--row card--open span-4 ind" href="#kitchen">
           <div class="panel panel--top"><img class="frame__img" src="assets/img/photo-f186239762-960.jpg" srcset="assets/img/photo-f186239762-500.jpg 500w, assets/img/photo-f186239762-960.jpg 960w" sizes="(max-width: 639px) 200vw, 960px" width="960" height="640" alt="An open kitchen and dining room with charcoal cabinets, a long timber table and tall windows" loading="lazy" decoding="async" data-source="stand-in" data-subject="kitchens and building materials"></div>
           <h3>Try-on for kitchens and materials</h3>
           <p>Laminates, tiles and stone tried on the buyer's own room.</p>
@@ -370,22 +361,6 @@
           <h3>3D tours for real estate</h3>
           <p>Floor plans buyers walk in 3D before the walls are up.</p>
         </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- STATEMENT on the dark band (here the inverse, light ground), liquid-type moment -->
-  <section class="section ground-inverse" id="try-on" aria-labelledby="try-on-h">
-    <div class="wrap">
-      <div data-moment="liquid-type" class="section-head statement">
-        <h2 id="try-on-h" class="mo-lt__type">See it in the room before you order it</h2>
-        <p>AR try-on and virtual try-on run in the phone's browser, with no app to install. A buyer points the camera at the floor and the sofa stands there at 2.30 m, in the fabric they chose.</p>
-      </div>
-      <!-- STAND-IN: the client's own AR capture of a product placed in a buyer's room goes here -->
-      <div class="panel tryon">
-        <img class="frame__img" src="assets/img/photo-f19290124.jpg" srcset="assets/img/photo-f19290124-500.jpg 500w, assets/img/photo-f19290124-960.jpg 960w, assets/img/photo-f19290124.jpg 1280w" sizes="(max-width: 639px) 200vw, (max-width: 1279px) 100vw, 1280px" width="1280" height="853" alt="A bright living room with timber floors, white cabinets and an open patch of rug ready for a new sofa" loading="lazy" decoding="async" data-source="stand-in" data-subject="a living room floor for AR placement">
-        <div class="tryon__dim" aria-hidden="true"><span>2.30 m · Ember bouclé</span></div>
-        <div class="tryon__reticle" aria-hidden="true"><span></span></div>
       </div>
     </div>
   </section>
@@ -451,7 +426,7 @@
         <div class="span-4 stack-4">
           <p class="footer__lede">3D configurators, space designers and AR try-on for brands that sell rooms and what goes in them.</p>
         </div>
-        <div class="span-2 start-7 footer__col"><h3>Tools</h3><ul><li><a href="#configurator">3D configurator</a></li><li><a href="#tools">Space designer</a></li><li><a href="#try-on">AR try-on</a></li></ul></div>
+        <div class="span-2 start-7 footer__col"><h3>Tools</h3><ul><li><a href="#configurator">3D configurator</a></li><li><a href="#top">Live space designer</a></li><li><a href="#customizer">3D customizer</a></li><li><a href="#try-on">AR try-on</a></li><li><a href="#virtual-try-on">Virtual try-on</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Company</h3><ul><li><a href="about.html">About us</a></li><li><a href="#industries">Industries</a></li><li><a href="#services">Services</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Help</h3><ul><li><a href="#questions">Questions</a></li><li><a href="mailto:hello@brcode.example">Email us</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="terms.html">Terms</a></li></ul></div>
       </div>

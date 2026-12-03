@@ -1,7 +1,7 @@
 // BR Code.ai product designer: a frameless glass balustrade in 3D, rendered with real glass (transmission,
 // refraction and the sky behind it), a metal shoe channel and a handrail on an oak deck. The glass and handrail
-// choices are made in js/lux.js (it sets data-glass and data-rail on the .pd panel, the name and the price);
-// this module only draws them, and floats those same buttons in the scene on a uikit bar (js/ui3d.js).
+// choices are made in js/lux.js (it sets data-glass and data-rail on the [data-railing] frame, the name and the price);
+// this module only draws them, and floats those same buttons in the scene on a uikit panel (js/ui3d.js).
 import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, hasWebGL, duskSky, ui3d } from './stage.js';
 
 const RUN = 4.2, H = 1.0, PANES = 4, GAP = 0.03, T = 0.015;
@@ -59,10 +59,11 @@ class Railing {
     this.apply(); this.fit();
     new MutationObserver(() => this.apply()).observe(panel, { attributes: true, attributeFilter: ['data-glass', 'data-rail'] });
 
-    ui3d(st, panel.closest('[data-railing]'), {
-      place: 'bottom', width: 'auto', tiltX: -10, shiftY: 34, inset: 12,
-      groups: [{ select: '[data-pd-glass]' }, { select: '[data-pd-rail]' }],
-      readouts: [{ label: 'Price', select: '[data-pd-price]' }],
+    // the glass and the handrail float in the scene on a uikit panel at the right (the frame is mirrored)
+    ui3d(st, panel, {
+      place: 'right', width: 292, tilt: -8, shift: -160, title: '[data-pd-crumb]', onFit: () => this.fit(),
+      groups: [{ label: 'Glass', select: '[data-pd-glass]' }, { label: 'Handrail', select: '[data-pd-rail]' }],
+      readouts: [{ label: 'Spec', select: '[data-pd-name]' }, { label: 'Price', select: '[data-pd-price]' }],
     });
   }
   apply() {
@@ -74,19 +75,20 @@ class Railing {
     this.stage.wake();
   }
   fit() {
-    // looking along the run from one end: it recedes across a tall frame instead of shrinking to fit its width
-    const cam = this.stage.camera, a = cam.aspect || 0.7;
+    // three-quarters along the run, far enough back that the whole balustrade and a strip of deck fit
+    // the share of the frame beside the 3D panel (stage.freeFrac)
+    const cam = this.stage.camera, a = (cam.aspect || 0.7) * (this.stage.freeFrac ?? 1);
     const tv = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), th = tv * a;
-    const d = Math.max((H / 2 + 0.25) / tv, (RUN * 0.32) / th);
-    cam.position.copy(new THREE.Vector3(1.25, 0.38, 1).normalize().multiplyScalar(d).add(new THREE.Vector3(0.2, 0.55, 0)));
-    this.stage.controls.target.set(0.2, 0.55, 0);
+    const d = Math.max((H / 2 + 0.5) / tv, (RUN * 0.62) / th);
+    cam.position.copy(new THREE.Vector3(0.75, 0.42, 1).normalize().multiplyScalar(d).add(new THREE.Vector3(0, 0.5, 0)));
+    this.stage.controls.target.set(0, 0.5, 0);
     this.stage.controls.update(); this.stage.wake();
   }
 }
 
 function init() {
-  const panel = document.querySelector('[data-railing] .pd'); if (!panel || !panel.querySelector('[data-viewer="railing"]')) return;
-  if (!hasWebGL()) return; // the drawing stays
+  const panel = document.querySelector('[data-railing]'); if (!panel || !panel.querySelector('[data-viewer="railing"]')) return;
+  if (!hasWebGL()) return; // the HTML options stay
   try { new Railing(panel); } catch (err) { console.error('railing', err); }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

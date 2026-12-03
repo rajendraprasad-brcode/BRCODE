@@ -520,7 +520,7 @@ class Estate {
     const total = Array.from({ length: FLOORS }, (_, i) => free(i)).reduce((a, b) => a + b, 0);
     let crumb, title, body, actions;
     if (this.mode === 'tower') {
-      crumb = 'Sample tower · 12 floors · 48 flats';
+      crumb = 'Live space designer · Sample tower · 12 floors';
       title = 'Pick a floor';
       body = `<p>${total} flats free. Drag to turn the tower, then open a floor.</p>`;
       actions = `<button type="button" class="btn btn--primary btn--sm" data-floor="7">Open floor 08</button>`;

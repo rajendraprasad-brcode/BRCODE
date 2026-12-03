@@ -82,10 +82,10 @@ if (vt) {
   if (auto && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => { clearInterval(timer); if (e.isIntersecting && auto) timer = setInterval(() => { if (!document.hidden) step(); }, 2600); }, { threshold: 0.3 }).observe(vt);
 }
 
-// 4. The glass railing designer: glass and handrail buttons restyle the drawing, the name and the price
+// 4. The glass railing designer: glass and handrail buttons restyle the 3D railing, the name and the price
 const rl = document.querySelector('[data-railing]');
 if (rl) {
-  const panel = rl.querySelector('.pd'), st = { glass: 'clear', rail: 'steel' };
+  const panel = rl, st = { glass: 'clear', rail: 'steel' };
   const GLASS = { clear: ['Clear glass', 0], bronze: ['Bronze glass', 260], frosted: ['Frosted glass', 180] };
   const RAIL = { steel: ['steel rail', 0], black: ['black rail', 90], brass: ['brass rail', 320] };
   const spec = () => {
@@ -97,6 +97,23 @@ if (rl) {
   };
   rl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.pdGlass) st.glass = b.dataset.pdGlass; else if (b.dataset.pdRail) st.rail = b.dataset.pdRail; else return; spec(); });
   spec();
+}
+
+// 5. AR try-on: the size and the fabric relabel the placed sofa's dimension tag and footprint
+const ar = document.querySelector('[data-ar]');
+if (ar) {
+  const st = { size: '230', fabric: 'boucle' };
+  const SIZE = { 190: ['1.90 m', '1.90 × 0.90 m'], 230: ['2.30 m', '2.30 × 0.94 m'] };
+  const show = () => {
+    const fab = ar.querySelector(`[data-ar-fabric="${st.fabric}"]`)?.title ?? '';
+    ar.querySelector('[data-ar-label]').textContent = `${SIZE[st.size][0]} · ${fab}`;
+    ar.querySelector('[data-ar-dim]').textContent = SIZE[st.size][1];
+    ar.dataset.size = st.size;
+    ar.querySelectorAll('[data-ar-size]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arSize === st.size)));
+    ar.querySelectorAll('[data-ar-fabric]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arFabric === st.fabric)));
+  };
+  ar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.arSize) st.size = b.dataset.arSize; else if (b.dataset.arFabric) st.fabric = b.dataset.arFabric; else return; show(); });
+  show();
 }
 
 const svc = document.getElementById('services');
