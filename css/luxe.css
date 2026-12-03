@@ -98,14 +98,6 @@ main > section:not(.ground-inverse) .card.card--open, main > section:not(.ground
 .card.is-lit > .lux-spot { opacity: 1; }
 .card.is-lit { box-shadow: 0 40px 90px -40px rgb(0 0 0 / .95), 0 0 70px -30px rgb(255 107 26 / .35); }
 
-/* the four tool tiles in the hero: the same glass and metal */
-.suite__item { border: 1px solid transparent; background: linear-gradient(rgb(12 12 17 / .78), rgb(12 12 17 / .78)) padding-box, var(--bevel) border-box;
-  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); transition: transform .6s var(--ease-lux), box-shadow .6s var(--ease-lux); }
-.suite__item:hover { translate: none; transform: translateY(-3px); box-shadow: 0 0 40px -12px rgb(255 107 26 / .45);
-  background: linear-gradient(rgb(16 16 22 / .86), rgb(16 16 22 / .86)) padding-box, var(--bevel) border-box; }
-.suite__n { color: #ff9a52; font-family: var(--font-display); font-style: italic; font-size: 1.05rem; }
-.suite__name { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; letter-spacing: 0; }
-
 .hero--product .hero__stage--live { background: radial-gradient(44% 58% at 50% 62%, rgb(255 107 26 / .14), transparent 70%); }
 
 /* ---------- the close and the footer: an oversized metal watermark and a low ambient glow */
@@ -157,12 +149,6 @@ main > section:not(.ground-inverse) .card.card--open, main > section:not(.ground
 @media (prefers-reduced-motion: reduce) {
   .lux-ember, h2 .muted, h1 em { animation: none; }
   .hero .hero__head, .hero .hero__stage { transform: none !important; opacity: 1 !important; }
-  .card, .btn, .suite__item { transition: none; }
+  .card, .btn { transition: none; }
 }
 @media (hover: none), (pointer: coarse) { .lux-cursor { display: none; } }
-
-/* the four tool tiles sit under the tower, never on it */
-@media (min-width: 768px) {
-  .hero--product .hero__stage--live:has(+ .suite) { margin-bottom: 0; min-height: 0; }
-  .suite { flex: none; margin-top: var(--s-4); margin-bottom: calc(var(--s-5) - var(--hpadb, 64px)); }
-}
