@@ -203,3 +203,44 @@ main > section#try-on { height: auto; min-height: 100svh; overflow: visible; }
   .founder { height: clamp(520px, 140vw, 680px); }
   .founder__media { aspect-ratio: auto; }
 }
+
+/* ---------- phones: a lighter header, the 3D model before its options, tidy readouts, trades as chips,
+   no stray floating button, and a footer in two readable columns */
+@media (max-width: 767px) {
+  /* header: a slim glass bar, a compact Book a demo */
+  .nav .nav__bar { gap: var(--s-3); }
+  .nav .nav__logo img { height: 20px; }
+  .nav .btn.btn--primary { height: 38px; min-height: 38px; padding: 0 16px; font-size: 14px;
+    box-shadow: inset 0 1px 0 rgb(255 240 225 / .6), 0 2px 0 #8a3208, 0 8px 20px -10px rgb(255 107 26 / .6) !important; }
+  .lux-top { display: none; }
+
+  /* hero */
+  .hero__eyebrow { letter-spacing: .14em; font-size: .66rem; }
+  .hero.hero--product .hero__head.hero__head--center .hero__lead { font-size: 1rem; line-height: 1.6; }
+
+  /* section heads: one size, less air */
+  main > section h2, main > section .t-h2 { font-size: clamp(1.95rem, 1.4rem + 2.4vw, 2.3rem); line-height: 1.08; }
+  .section-head p, .section-head .t-lead { font-size: 1rem; line-height: 1.6; }
+
+  /* the wardrobe and kitchen planners: the 3D model first, a good size, then its options */
+  .app.ui > .app__pane--open { order: -1; min-height: clamp(320px, 92vw, 420px) !important; border-radius: 18px 18px 0 0; }
+  .app.ui > .app__pane--list { border-radius: 0 0 18px 18px; }
+  .cfg__seg { flex-wrap: wrap; }
+  .cfg__spec, .cfg__spec--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3) var(--s-4); justify-content: stretch; }
+  .cfg__spec dd { font-size: 13px; overflow-wrap: anywhere; }
+
+  /* industries: the trades as wrapped chips instead of a ragged list */
+  #industries .trades .mo-mq__track { flex-wrap: wrap; white-space: normal; gap: 8px; animation: none !important; transform: none !important; }
+  #industries .trades .mo-mq__track li { font: 500 14px/1 var(--font-text); letter-spacing: 0; padding: 10px 14px; border-radius: 999px;
+    border: 1px solid rgb(255 217 184 / .18); background: rgb(255 255 255 / .03); }
+  #industries .trades .mo-mq__track li::after { content: none; }
+  #industries .trades .mo-mq__track[aria-hidden="true"], #industries .trades .mo-mq__track + .mo-mq__track { display: none; }
+
+  /* questions: straight to the answers */
+  .faq__photo { display: none; }
+
+  /* footer: the statement, then the links two columns wide */
+  .closing__links .grid > .footer__col { grid-column: auto / span 6 !important; }
+  .closing__links .grid > .footer__col li a { white-space: nowrap; }
+  .close__word { font-size: calc(100cqi / 4.6); }
+}
