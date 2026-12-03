@@ -1,6 +1,6 @@
 // BR Code.ai hero: a residential tower in 3D. The buyer picks a floor (the floors above lift away), picks a flat
 // on the opened floor plate, then walks through the flat's interior. Sample data: a 12-floor tower, 4 flats a floor.
-import { THREE, Stage, reduce, easeOut, easeInOut, rbox, at, woodTexture, hasWebGL, duskSky, windowsTexture } from './stage.js';
+import { THREE, Stage, reduce, easeOut, easeInOut, rbox, at, woodTexture, hasWebGL, duskSky, windowsTexture, ui3d } from './stage.js';
 
 const FLOORS = 12, FH = 0.32, W = 2.4, D = 1.6, PODIUM = 0.45, LIFT = 1.15;
 const FLATS = [
@@ -343,6 +343,14 @@ class Estate {
 
     this.ui();
     this.pointer();
+    // the floor list floats beside the tower on a uikit rail; hidden in the walk-through and in a frame too low for it
+    ui3d(st, root, {
+      place: 'left', width: 128, tilt: 12, inset: 14,
+      groups: [{
+        label: 'Floor', select: '[data-est-floors] button', column: true,
+        when: () => root.dataset.mode !== 'walk' && el.clientHeight >= 470,
+      }],
+    });
     st.afterRender = () => this.placePins();
     st.updaters.add((dt, now) => this.life(dt, now));
     st.updaters.add((dt) => this.walkStep(dt));
@@ -566,11 +574,13 @@ class Estate {
     cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; if (this.walk) { this.walk.drag = true; cv.setPointerCapture(e.pointerId); } });
     cv.addEventListener('pointermove', e => {
       if (this.walk && this.walk.drag && down) { this.walk.yaw -= e.movementX * 0.004; this.walk.pitch = Math.max(-0.4, Math.min(0.4, this.walk.pitch - e.movementY * 0.003)); this.stage.wake(); return; }
+      if (this.stage.uiOver) return; // over the floating floor rail: its own chips light the floor
       if (this.mode === 'tower') { const h = hit(e, this.glasses); this.hoverFloor(h ? h.object.userData.floor : null); cv.style.cursor = h ? 'pointer' : ''; }
       else if (this.mode === 'floor') { const h = hit(e, this.floors[this.floor].userData.zones); cv.style.cursor = h ? 'pointer' : ''; }
     });
     cv.addEventListener('pointerup', e => {
       if (this.walk) { this.walk.drag = false; down = null; return; }
+      if (this.stage.uiOver) { down = null; return; } // a click on the floating rail, not on the tower behind it
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) { down = null; return; }
       down = null;
       if (this.mode === 'tower') { const h = hit(e, this.glasses); if (h) { this.hoverFloor(null); this.openFloor(h.object.userData.floor); } }

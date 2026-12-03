@@ -1,6 +1,6 @@
 // BR Code.ai configurator: a fitted wardrobe in 3D. The buyer sets the bays, the door style, the finish and the
 // handles, opens the doors and chooses what goes inside each bay; every change rebuilds the model in place.
-import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, setPressed, hasWebGL } from './stage.js';
+import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, setPressed, hasWebGL, ui3d } from './stage.js';
 
 const BAY = 0.6, HGT = 2.3, DEP = 0.6, PLINTH = 0.08, T = 0.019;
 const FINISH = {
@@ -136,10 +136,25 @@ class Wardrobe {
     ctl.target.set(0, 1.15, 0);
     st.resizers.add(() => this.fit());
     this.rebuild(); this.fit(true); this.wire(); this.pointer();
+    // the options float in the scene, on a uikit panel at the left; the wardrobe moves over to the free space
+    ui3d(st, root, {
+      place: 'left', width: 292, tilt: 8, shift: 160, title: '[data-w-crumb]', onFit: () => this.fit(),
+      groups: [
+        { label: 'Width', select: '[data-w-bays]' },
+        { label: 'Doors', select: '[data-w-style]' },
+        { label: 'Finish', select: '[data-w-finish]' },
+        { label: 'Handles', select: '[data-w-handle]' },
+        { label: 'Inside the bay', select: '[data-w-bay]' },
+        { select: '[data-w-inside]' },
+        { label: 'View', select: '[data-w-open], [data-w-lights]' },
+      ],
+      readouts: [{ label: 'Size', select: '[data-w-size]' }, { label: 'Code', select: '[data-w-sku]' }],
+    });
   }
   fit(snap) {
     // far enough back that the whole carcass, plus a margin, fits both the height and the width of the frame
-    const W = state.bays * BAY, cam = this.stage.camera, a = cam.aspect || 1.5;
+    // (with the 3D panel up, only the share of the frame beside it counts: stage.freeFrac)
+    const W = state.bays * BAY, cam = this.stage.camera, a = (cam.aspect || 1.5) * (this.stage.freeFrac ?? 1);
     const tv = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), th = tv * a;
     const d = Math.max((HGT / 2 + 0.28) / tv, (W / 2 + 0.5) / th) + DEP / 2;
     const dir = new THREE.Vector3(0.38, 0.12, 1).normalize();
@@ -205,6 +220,7 @@ class Wardrobe {
     const cv = this.stage.renderer.domElement, ray = new THREE.Raycaster(), p = new THREE.Vector2(); let down;
     cv.addEventListener('pointerdown', e => (down = [e.clientX, e.clientY]));
     cv.addEventListener('pointerup', e => {
+      if (this.stage.uiOver) return; // a click on the floating panel, not on the wardrobe behind it
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
       const r = cv.getBoundingClientRect(); p.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(p, this.stage.camera);

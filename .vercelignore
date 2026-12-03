@@ -2,3 +2,5 @@
 .impeccable
 .claude
 names.json
+node_modules
+src

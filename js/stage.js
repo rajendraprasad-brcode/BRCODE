@@ -209,6 +209,14 @@ export class Stage {
   }
 }
 
+// the floating 3D option panel (js/ui3d.js, built from src/ui3d.js on pmndrs uikit): loaded on a desktop only.
+// A phone or a touch tablet keeps the HTML controls, which fit a finger and a small screen better.
+export function ui3d(stage, root, opts) {
+  if (lite || stage.failed) return;
+  import('./ui3d.js').then(m => { if (!stage.failed) stage.ui3d = m.mountUI3D(stage, root, opts); })
+    .catch(err => console.warn('ui3d: the 3D panel did not load; the HTML controls stay', err));
+}
+
 export function setPressed(root, attr, value) {
   root.querySelectorAll(`[${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute(attr) === String(value))));
 }

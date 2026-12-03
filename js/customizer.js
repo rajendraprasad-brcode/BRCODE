@@ -1,7 +1,7 @@
 // BR Code.ai 3D customizer card: a modern sofa and an office chair in studio light. The buyer switches the
 // product, the fabric and the leg or base finish; fabric is a sheen material over a woven texture, so it
 // reads as cloth, not plastic. Drag to turn.
-import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, setPressed, hasWebGL } from './stage.js';
+import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, setPressed, hasWebGL, ui3d } from './stage.js';
 
 const FABRIC = {
   linen:  { name: 'Stone grey linen', code: 'LIN', color: '#8f8b85', sheen: '#d8d2c8' },
@@ -117,6 +117,16 @@ class Customizer {
     st.resizers.add(() => this.fit(true));
     st.addPause('the turning product');
     this.rebuild(); this.fit(true); this.wire();
+    // product, fabric and legs float in a uikit bar along the foot of the card; the model lifts above it
+    ui3d(st, root, {
+      place: 'bottom', width: 'auto', tiltX: -10, shiftY: 40, inset: 12,
+      groups: [
+        { select: '[data-c-product]' },
+        { select: '[data-c-fabric]' },
+        { select: '[data-c-frame]' },
+      ],
+      readouts: [{ label: 'Spec', select: '[data-c-name]' }, { label: 'Code', select: '[data-c-code]' }],
+    });
   }
   rebuild() {
     this.pivot.clear();

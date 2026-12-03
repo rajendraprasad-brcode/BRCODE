@@ -1,0 +1,18 @@
+{
+  "name": "brcode-site",
+  "private": true,
+  "type": "module",
+  "description": "BR Code.ai website. The pages are static HTML; only the 3D option panels (src/ui3d.js, built on pmndrs uikit) are bundled, into js/ui3d.js.",
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch"
+  },
+  "dependencies": {
+    "@pmndrs/pointer-events": "^6.6.29",
+    "@pmndrs/uikit": "^1.0.0"
+  },
+  "devDependencies": {
+    "three": "0.170.0",
+    "vite": "^8.4.1"
+  }
+}

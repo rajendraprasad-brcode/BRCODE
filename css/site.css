@@ -667,3 +667,19 @@ main > section.team { height: auto; min-height: auto; overflow: visible; padding
   .footer__legal { flex-direction: column; align-items: flex-start; gap: 10px; }
   .footer__legal .credits { text-align: left; }
 }
+
+/* ---------- 3D option panels (js/ui3d.js on pmndrs uikit) ----------
+   On a desktop each tool's options float inside its 3D view (the tool root gets .ui3d-on once the panel is up).
+   The HTML controls stay in the page for keyboards and screen readers: hidden until focus moves into them,
+   then they open over the frame as before. Phones and touch tablets never get .ui3d-on and keep the HTML. */
+.ui3d-on :is(.app__pane--list, .cfg__tools, .cz__seg, .cz__bar, .est__rail):not(:focus-within) {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; opacity: 0; pointer-events: none;
+}
+.app.ui.ui3d-on { position: relative; grid-template-columns: minmax(0, 1fr); }
+.app.ui.ui3d-on > .app__pane + .app__pane { border: 0; }
+.app.ui.ui3d-on > .app__pane--open { min-height: clamp(560px, 44vw, 660px); }
+.app.ui.ui3d-on > .app__pane--list:focus-within {
+  position: absolute; inset: 0 auto 0 0; z-index: 5; width: min(440px, 46%); overflow: auto;
+  background: var(--p-surface); border-right: 1px solid var(--line); box-shadow: 0 20px 60px rgb(0 0 0 / .45);
+}
+.app.ui.app--flip.ui3d-on > .app__pane--list:focus-within { left: auto; right: 0; border-right: 0; border-left: 1px solid var(--line); }

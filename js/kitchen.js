@@ -1,6 +1,6 @@
 // BR Code.ai product designer: a modular kitchen in 3D. The buyer picks a layout, adds base, drawer, sink, hob,
 // oven and fridge modules to the back run, clicks a module to move or remove it, and sets fronts, worktop and handles.
-import { THREE, Stage, reduce, rbox, at, woodTexture, setPressed, hasWebGL } from './stage.js';
+import { THREE, Stage, reduce, rbox, at, woodTexture, setPressed, hasWebGL, ui3d } from './stage.js';
 
 const DEPTH = 0.6, BASE_H = 0.72, KICK = 0.1, TOP = 0.04, TALL_H = 2.2, WALL_Y = 1.45, WALL_H = 0.72, MAX_RUN = 5.4, BACK_Z = -1.5;
 const MODS = {
@@ -120,11 +120,26 @@ class Kitchen {
     const ctl = st.controls; ctl.minPolarAngle = Math.PI * 0.26; ctl.maxPolarAngle = Math.PI * 0.47; ctl.minAzimuthAngle = -0.9; ctl.maxAzimuthAngle = 0.9;
     st.resizers.add(() => this.fit(true));
     this.rebuild(); this.fit(true); this.wire(); this.pointer();
+    // the modules and finishes float in the scene, on a uikit panel at the right (the frame is mirrored)
+    ui3d(st, root, {
+      place: 'right', width: 300, tilt: -8, shift: -164, title: 'Kitchens · Planner · Project K-0214', onFit: () => this.fit(true),
+      groups: [
+        { label: 'Layout', select: '[data-k-layout]' },
+        { label: 'Add a module', select: '[data-k-add]' },
+        { labelFrom: '[data-k-sel]', select: '[data-k-left], [data-k-right], [data-k-remove]',
+          text: b => (b.matches('[data-k-left]') ? 'Move left' : b.matches('[data-k-right]') ? 'Move right' : b.textContent.trim()) },
+        { label: 'Fronts', select: '[data-k-front]' },
+        { label: 'Handles', select: '[data-k-handle]' },
+        { label: 'Worktop', select: '[data-k-top]' },
+      ],
+      readouts: [{ label: 'Back run', select: '[data-k-run]' }, { label: 'Parts', select: '[data-k-count]' }, { label: 'Wall left', select: '[data-k-room]' }],
+    });
   }
   runLength() { return state.run.reduce((a, id) => a + MODS[id].w, 0); }
   fit(snap) {
     // far enough back that the run, its tall units and a margin fit both the height and the width of the frame
-    const L = Math.max(3, this.runLength()), cam = this.stage.camera, a = cam.aspect || 1.5;
+    // (with the 3D panel up, only the share of the frame beside it counts: stage.freeFrac)
+    const L = Math.max(3, this.runLength()), cam = this.stage.camera, a = (cam.aspect || 1.5) * (this.stage.freeFrac ?? 1);
     const tv = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), th = tv * a;
     const side = state.layout === 'l' ? 0.7 : 0; // the L's side run stands off the left end
     const d = Math.max(1.6 / tv, (L / 2 + side + 0.6) / th) + 0.6;
@@ -215,6 +230,7 @@ class Kitchen {
     const cv = this.stage.renderer.domElement, ray = new THREE.Raycaster(), p = new THREE.Vector2(); let down;
     cv.addEventListener('pointerdown', e => (down = [e.clientX, e.clientY]));
     cv.addEventListener('pointerup', e => {
+      if (this.stage.uiOver) return; // a click on the floating panel, not on the kitchen behind it
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
       const r = cv.getBoundingClientRect(); p.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(p, this.stage.camera);
