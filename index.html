@@ -330,12 +330,13 @@
             <h2 id="services-h">From your catalogue to a live 3D store</h2>
             <p>We run the whole project: models from your CAD files or photos, the configurator on your store, and AI automations that keep both up to date.</p>
           </div>
-          <ul class="rows svc">
-            <li><span class="rows__name">3D modelling from CAD, drawings or photos</span></li>
-            <li><span class="rows__name">Configurator and AR set up on your store</span></li>
-            <li><span class="rows__name">AI that renders new SKUs and room shots</span></li>
-            <li><span class="rows__name">Quotes and orders sent to your ERP or CRM</span></li>
-          </ul>
+          <!-- each service lights its stage in the pipeline diagram beside it (js/lux.js, data-node) -->
+          <ol class="svc-list">
+            <li class="svc-item" tabindex="0" data-node="Catalogue,Pipeline"><span class="svc-item__n">01</span><span class="svc-item__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8 20.5 7.5v9L12 21.2 3.5 16.5v-9z"/><path d="M3.5 7.5 12 12.2l8.5-4.7M12 12.2v9"/></svg></span><span class="svc-item__t">3D modelling from CAD, drawings or photos</span><span class="svc-item__go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span></li>
+            <li class="svc-item" tabindex="0" data-node="Configurator,AR models"><span class="svc-item__n">02</span><span class="svc-item__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10 18.5h4M12 7.2l3 1.7v3.4l-3 1.7-3-1.7V8.9z"/></svg></span><span class="svc-item__t">Configurator and AR set up on your store</span><span class="svc-item__go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span></li>
+            <li class="svc-item" tabindex="0" data-node="Pipeline,Renders"><span class="svc-item__n">03</span><span class="svc-item__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><span class="svc-item__t">AI that renders new SKUs and room shots</span><span class="svc-item__go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span></li>
+            <li class="svc-item" tabindex="0" data-node="Store"><span class="svc-item__n">04</span><span class="svc-item__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><path d="M15.5 15.5l2.5 2.5 4-4.5"/></svg></span><span class="svc-item__t">Quotes and orders sent to your ERP or CRM</span><span class="svc-item__go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span></li>
+          </ol>
         </div>
         <div class="span-6 start-7">
           <div class="panel svc__panel"><div class="dg" data-diagram><script type="application/json">{"layout":"lanes","curve":"curve","alt":"Your catalogue goes into the BR Code.ai pipeline, which builds the web configurator, the AR models and the product renders at once, then publishes them to your store.","input":{"label":"Catalogue","icon":"ui:folder","meta":"CAD · SKUs"},"core":{"label":"Pipeline","icon":"ui:cpu"},"lanes":[{"label":"Configurator","icon":"ui:box","meta":"Web"},{"label":"AR models","icon":"ui:smartphone","meta":"iOS · Android"},{"label":"Renders","icon":"image","meta":"Ads · listings"}],"output":{"label":"Store","icon":"ui:globe","done":true}}</script></div></div>
@@ -401,5 +402,6 @@
 <script type="module" src="js/hero-estate.js"></script>
 <script type="module" src="js/wardrobe.js"></script>
 <script type="module" src="js/kitchen.js"></script>
+<script type="module" src="js/lux.js"></script>
 </body>
 </html>
