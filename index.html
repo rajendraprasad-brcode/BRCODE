@@ -107,10 +107,11 @@
     <div class="wrap"><div class="hero-text hero__in">
       <div class="hero__head">
         <div>
-          <h1 id="hero-h">Virtual tours and 3D configurators</h1>
-          <p class="hero__lead">Buyers open a floor of your tower, pick a flat and walk its rooms; on your store they build a wardrobe or a kitchen module by module, in 3D and in AR.</p>
+          <p class="hero__eyebrow">3D commerce platform · every industry</p>
+          <h1 id="hero-h">The complete 3D shopping experience, from one model</h1>
+          <p class="hero__lead">A customizer, a configurator, a product designer and a live space designer on the same 3D model. Shoppers change it, build it, design it and place it in their own room, then buy exactly what they saw.</p>
         </div>
-        <div class="btn-row"><a class="btn btn--primary" href="mailto:hello@brcode.example?subject=Demo%20request">Book a demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#configurator">Try the 3D configurator</a></div>
+        <div class="btn-row"><a class="btn btn--primary" href="mailto:hello@brcode.example?subject=Demo%20request">Book a demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#tools">See the four tools</a></div>
       </div>
       <div class="hero__stage hero__stage--live">
         <div class="est" data-estate data-live data-mode="tower">
@@ -123,6 +124,12 @@
           <div class="est__fade" aria-hidden="true"></div>
         </div>
       </div>
+      <nav class="suite" aria-label="The four 3D tools">
+        <a class="suite__item" href="#customizer"><span class="suite__n">01</span><span class="suite__name">Customizer</span><span class="suite__line">Fabric, colour and frame, live</span></a>
+        <a class="suite__item" href="#configurator"><span class="suite__n">02</span><span class="suite__name">Configurator</span><span class="suite__line">Wardrobes and kitchens, module by module</span></a>
+        <a class="suite__item" href="#product-designer"><span class="suite__n">03</span><span class="suite__name">Product designer</span><span class="suite__line">Railings and made-to-measure pieces</span></a>
+        <a class="suite__item" href="#space-designer"><span class="suite__n">04</span><span class="suite__name">Live space designer</span><span class="suite__line">Place it in the room, walk it in 3D</span></a>
+      </nav>
     </div></div>
   </section>
 
@@ -215,7 +222,7 @@
           <h2 id="tools-h">Five tools, one 3D model. <span class="muted">Build the model once and every tool reads it.</span></h2>
         </div>
         <div class="grid">
-          <article class="card card--row card--open span-7">
+          <article class="card card--row card--open span-7" id="space-designer">
             <h3>Live space designer: plan the room, walk it in 3D</h3>
             <p>Drag your products from the catalogue onto the floor plan at true size; the 3D view and the render follow every move.</p>
             <div class="panel sd" aria-hidden="true">
@@ -254,7 +261,7 @@
               <div class="sd__foot"><span>Sofa 230 · Stone grey linen</span><span>Placed · 2.30 × 0.94 m</span><span class="sd__price">€2,480</span></div>
             </div>
           </article>
-          <article class="card card--row card--open span-5" data-customizer>
+          <article class="card card--row card--open span-5" id="customizer" data-customizer>
             <h3>3D customizer: a sofa or an office chair</h3>
             <p>Buyers turn the model, switch the fabric and the legs or base, and see the change in studio light.</p>
             <div class="panel cz" data-live>
@@ -288,7 +295,7 @@
               <div class="ar__chip" aria-hidden="true">Placed · 2.30 × 0.94 m</div>
             </div>
           </article>
-        <article class="card card--row card--open span-4" data-railing>
+        <article class="card card--row card--open span-4" id="product-designer" data-railing>
           <h3>3D product designer: a glass railing</h3>
           <p>Buyers set the run, the glass and the handrail of a balustrade, and get a drawing, a price and a parts list. The same works for any product you make.</p>
           <div class="panel pd" data-live>
