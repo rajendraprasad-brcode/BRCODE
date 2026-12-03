@@ -173,3 +173,16 @@ main > section:not(.ground-inverse) .card.card--open, main > section:not(.ground
   .hero.hero--product .hero-text.hero__in { height: auto; }
   .hero.hero--product .hero__head.hero__head--center + .hero__stage--live { flex: none; height: clamp(560px, 44vw, 660px); margin-bottom: 0; }
 }
+
+/* ---------- AR try-on: the statement and its lead side by side, the room photo whole under them, never clipped */
+main > section#try-on { height: auto; min-height: 100svh; overflow: visible; }
+#try-on .wrap { justify-content: center; gap: var(--s-7); padding-block: var(--s-4); }
+#try-on .section-head.statement { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--s-8); align-items: end; max-width: none; }
+#try-on .statement .mo-lt__type { font-size: clamp(42px, 5.2vw, 84px); line-height: 1.02; letter-spacing: -0.02em; max-width: 12ch; margin: 0; }
+#try-on .statement > p { margin: 0; max-width: 46ch; font-size: 1.125rem; line-height: 1.65; color: #4a4038; }
+#try-on .tryon { --p-h: clamp(300px, 44vh, 440px); box-shadow: 0 40px 80px -48px rgb(60 30 10 / .55); }
+#try-on .tryon .frame__img { object-position: 50% 70%; }
+@media (max-width: 899px) {
+  #try-on .section-head.statement { grid-template-columns: minmax(0, 1fr); row-gap: var(--s-4); }
+  #try-on .tryon { --p-h: clamp(260px, 42vh, 380px); }
+}
