@@ -274,8 +274,11 @@
 .app.ui.app--flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 .cfg--dense { gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-5); grid-template-columns: minmax(0, 1fr); }
 .cfg--dense .cfg__crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* on a short frame the options scroll inside their pane rather than being cut off */
-.app > .app__pane:has(> .cfg--dense) { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ink) 22%, transparent) transparent; }
+/* every option stays in view: the frame grows to the height of its options (no scroll inside the card),
+   and the live model fills whatever height that gives, never less than a real viewing height */
+.app.ui.fill:has(.cfg--dense) { flex: none; height: auto; min-height: 0; }
+.app > .app__pane:has(> .cfg--dense) { overflow: visible; }
+.app.ui:has(.cfg--dense) > .app__pane--open { min-height: clamp(320px, 42vw, 600px); }
 .app > .app__pane > .cfg--dense { height: auto; min-height: 100%; }
 .cfg--dense .cfg__group legend { margin-bottom: var(--s-2); }
 .cfg--dense .cfg__group { gap: var(--s-2); }
@@ -462,3 +465,137 @@ main > section.ground-inverse::after { background: radial-gradient(45% 100% at 5
 #services .dg-node--core.is-ink { background-image: linear-gradient(180deg, #ffb27a 0%, #ff7a2e 55%, #e4520c 100%); color: #1a0c04;
   box-shadow: inset 0 1px 0 rgb(255 236 214 / .6), 0 0 0 1px rgb(255 170 110 / .5), 0 14px 40px -10px rgb(255 107 26 / .7); }
 #services.is-tracing .dg-node:not(.is-lit) { filter: brightness(.78); }
+
+/* ---------- tool cards: working tools, not clips. Taller panels so each tool has room to be used */
+#tools .panel:is(.sd, .cz, .pd, .vt) { --p-h: 380px; overflow: hidden; isolation: isolate; }
+@media (max-width: 639px) { #tools .panel:is(.sd, .cz, .pd, .vt) { --p-h: 330px; } }
+.vid__chips { position: absolute; left: 16px; top: 16px; display: flex; gap: 6px; z-index: 2; }
+.vid__chips span { font: 500 13px/1 var(--font-text); color: #f6f2ec; background: rgb(14 12 10 / .55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 8px 12px; border-radius: 999px; }
+.vid__chips span.is-on { background: #f6f2ec; color: #0d0c0b; }
+
+/* live space designer: a planner window. A catalogue on the left, the floor plan in the middle, the live
+   3D view on the right; a sofa leaves the catalogue, lands on the plan and the price follows */
+#tools .panel.sd { display: grid; grid-template-rows: 38px minmax(0, 1fr) 34px; background: #17140f; color: #efe7db; font: 500 12px/1.2 var(--font-text); }
+.sd__top { display: flex; align-items: center; gap: 12px; padding: 0 12px; border-bottom: 1px solid rgb(255 255 255 / .08); background: linear-gradient(180deg, #221d17, #1a1611); }
+.sd__dots { display: flex; gap: 5px; } .sd__dots i { width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / .18); }
+.sd__file { color: rgb(239 231 219 / .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sd__tabs { margin-left: auto; display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgb(255 255 255 / .06); }
+.sd__tabs b { font-weight: 500; padding: 5px 9px; border-radius: 6px; color: rgb(239 231 219 / .65); }
+.sd__tabs b.is-on { background: #f6f2ec; color: #14110e; }
+.sd__btn { padding: 6px 10px; border-radius: 999px; background: linear-gradient(180deg, #ff8a3d, #e85a12); color: #1a0c03; white-space: nowrap; }
+.sd__body { display: grid; grid-template-columns: 118px minmax(0, 1.05fr) minmax(0, 1fr); min-height: 0; }
+.sd__cat { display: grid; align-content: start; gap: 6px; padding: 10px 8px; border-right: 1px solid rgb(255 255 255 / .08); background: #1b1813; }
+.sd__h { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: rgb(239 231 219 / .5); padding: 0 4px 2px; }
+.sd__card { display: flex; align-items: center; gap: 7px; padding: 6px; border-radius: 8px; background: rgb(255 255 255 / .04); border: 1px solid rgb(255 255 255 / .06); white-space: nowrap; }
+.sd__card.is-pick { border-color: rgb(255 138 61 / .7); background: rgb(255 138 61 / .1); animation: sd-pick 7s ease-in-out infinite; }
+.sd__ic { flex: none; width: 22px; height: 16px; border-radius: 4px; background: #9a9186; box-shadow: inset 0 -5px 0 rgb(0 0 0 / .25); }
+.sd__ic--sofa { background: #8f8b85; border-radius: 5px 5px 3px 3px; }
+.sd__ic--chair { width: 14px; margin-inline: 4px; background: #b4532b; }
+.sd__ic--table { height: 10px; border-radius: 50%; background: #c49a6c; margin-block: 3px; }
+.sd__ic--lamp { width: 8px; height: 18px; margin-inline: 7px; border-radius: 4px 4px 1px 1px; background: linear-gradient(#f3d9a8 40%, #3a332c 40%); }
+.sd__ic--rug { height: 12px; background: repeating-linear-gradient(90deg, #d8cbb6 0 3px, #bfae93 3px 6px); }
+.sd__canvas { position: relative; min-width: 0; background: #f1ebe1; }
+.sd__plan { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sd__floor { fill: #e7dccb; } .sd__wall { fill: none; stroke: #2a241d; stroke-width: 6; stroke-linejoin: round; }
+.sd__win { fill: none; stroke: #8fb1c9; stroke-width: 6; }
+.sd__rug { fill: #d6c6ab; } .sd__it { fill: #cdbfa9; stroke: #8f826f; stroke-width: 1.2; }
+.sd__lbl, .sd__room { font: 500 10px var(--font-text); fill: #6a5f50; text-anchor: middle; }
+.sd__room { font-size: 11px; fill: #8a7d6b; }
+.sd__drop rect { fill: #8f8b85; stroke: #ff6b1a; stroke-width: 2; } .sd__drop .sd__seat { fill: #a29d96; stroke: none; }
+.sd__drop { animation: sd-drop 7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.sd__dim path { stroke: #ff6b1a; stroke-width: 1.5; fill: none; } .sd__dim text { font: 600 10px var(--font-mono); fill: #d9520c; text-anchor: middle; }
+.sd__dim { animation: sd-dim 7s ease-in-out infinite; }
+.sd__ghost { position: absolute; left: -96px; top: 40px; padding: 8px; border-radius: 8px; background: rgb(255 255 255 / .9); box-shadow: 0 10px 24px -8px rgb(0 0 0 / .45); animation: sd-ghost 7s ease-in-out infinite; pointer-events: none; }
+.sd__ghost .sd__ic { width: 30px; height: 20px; }
+.sd__view { position: relative; min-width: 0; border-left: 1px solid rgb(255 255 255 / .08); overflow: hidden; }
+.sd__view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: sd-orbit 14s ease-in-out infinite alternate; }
+.sd__tag { position: absolute; left: 10px; top: 10px; padding: 5px 8px; border-radius: 999px; background: rgb(14 12 10 / .6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font: 500 11px var(--font-mono); }
+.sd__foot { display: flex; align-items: center; gap: 16px; padding: 0 12px; border-top: 1px solid rgb(255 255 255 / .08); color: rgb(239 231 219 / .7); font-family: var(--font-mono); font-size: 11px; white-space: nowrap; overflow: hidden; }
+.sd__price { margin-left: auto; color: #ffb27a; }
+@keyframes sd-ghost { 0%, 12% { transform: translate(110px, 0) scale(.6); opacity: 0; } 18% { transform: translate(110px, 0) scale(1); opacity: 1; } 44% { transform: translate(calc(100% + 150px), 140px) scale(1); opacity: 1; } 50%, 100% { transform: translate(calc(100% + 150px), 140px) scale(.8); opacity: 0; } }
+@keyframes sd-drop { 0%, 46% { opacity: 0; transform: scale(.9); } 52%, 94% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes sd-dim { 0%, 54% { opacity: 0; } 60%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sd-pick { 0%, 10%, 50%, 100% { box-shadow: none; } 16%, 40% { box-shadow: 0 0 0 3px rgb(255 138 61 / .25); } }
+@keyframes sd-orbit { from { transform: scale(1.12) translateX(-3%); } to { transform: scale(1.12) translateX(3%); } }
+@media (max-width: 1279px) { .sd__body { grid-template-columns: 96px minmax(0, 1fr) minmax(0, .8fr); } .sd__card { font-size: 11px; } }
+@media (max-width: 639px) { .sd__body { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); } .sd__cat, .sd__ghost, .sd__file, .sd__foot span:nth-child(2) { display: none; } }
+
+/* 3D customizer: the live sofa or chair on a warm studio sweep, with its own controls */
+#tools .panel.cz { background: radial-gradient(90% 70% at 50% 62%, #f6efe4, #ddd0bd 70%, #c9b8a0); }
+.viewer--cz { position: absolute; inset: 0; }
+.viewer--cz .viewer__canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+.cz__seg { position: absolute; left: 14px; top: 14px; z-index: 2; display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: rgb(20 17 14 / .72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.cz__seg button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #efe7db; font: 500 13px/1 var(--font-text); cursor: pointer; }
+.cz__seg button[aria-pressed="true"] { background: #f6f2ec; color: #14110e; }
+.cz__bar { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 2; display: grid; gap: 8px; }
+.cz__row { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 999px; background: rgb(20 17 14 / .72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); justify-self: start; }
+.cz__row .chip-sw { width: 28px; height: 28px; }
+.chip-sw.chip-sw--sm { width: 22px; height: 22px; }
+.cz__sep { width: 1px; height: 18px; background: rgb(255 255 255 / .25); margin-inline: 4px; }
+.cz .mats__row { padding: 8px 12px; }
+.cz .loop-pause { top: 14px; right: 14px; bottom: auto; }
+
+/* 3D product designer: a frameless glass railing. The glass, clamps and handrail assemble in turn; the
+   buttons change the glass and the rail finish, and the name and price follow */
+#tools .panel.pd { --glass: #bfe3ea; --glass-o: .34; --rail: #c9ccd0; --rail-hi: #f4f6f8; --rail-lo: #8d9298;
+  background: radial-gradient(90% 70% at 50% 40%, #e9eef0, #c9d3d6 70%, #a9b6ba); }
+.pd[data-glass="bronze"] { --glass: #9b6a3e; --glass-o: .42; }
+.pd[data-glass="frosted"] { --glass: #f3f6f7; --glass-o: .78; }
+.pd[data-rail="black"] { --rail: #26272a; --rail-hi: #5a5c61; --rail-lo: #0e0f10; }
+.pd[data-rail="brass"] { --rail: #c79a5c; --rail-hi: #f2d39d; --rail-lo: #8c6534; }
+.pd__svg { position: absolute; left: 8px; right: 8px; top: 56px; bottom: 100px; width: calc(100% - 16px); height: calc(100% - 156px); }
+.pd__glass { fill: var(--glass); fill-opacity: var(--glass-o); stroke: rgb(255 255 255 / .7); stroke-width: 1; transition: fill .5s ease, fill-opacity .5s ease; }
+.pd__glare { fill: #fff; opacity: .35; }
+.pd[data-glass="frosted"] .pd__glare { opacity: .15; }
+.pd__clamp { fill: var(--rail); stroke: var(--rail-lo); stroke-width: .6; transition: fill .5s ease; }
+.pd__deck2 { fill: #8a6640; }
+.pd__dims path { stroke: #1d5f74; stroke-width: 1.2; fill: none; } .pd__dims text { font: 600 10px var(--font-mono); fill: #1d5f74; text-anchor: middle; }
+.pd__pane { animation: pd-pane 7s cubic-bezier(.2, .7, .2, 1) infinite; animation-delay: calc(var(--i) * .25s); }
+.pd__rail { animation: pd-rail 7s cubic-bezier(.2, .7, .2, 1) infinite; }
+@keyframes pd-pane { 0%, 4% { transform: translateY(-46px); opacity: 0; } 18%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@keyframes pd-rail { 0%, 26% { transform: translateY(-34px); opacity: 0; } 40%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+.pd__ctl { position: absolute; left: 14px; right: 14px; top: 14px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.pd__seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(20 17 14 / .72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.pd__seg button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: #efe7db; font: 500 12px/1 var(--font-text); cursor: pointer; }
+.pd__seg button[aria-pressed="true"] { background: #f6f2ec; color: #14110e; }
+.pd__row { position: absolute; left: 14px; right: 14px; bottom: 14px; }
+
+/* virtual try-on: a shopper's camera image; the jacket recolours, the lenses re-tint, a face and body
+   track sits over the picture */
+#tools .panel.vt { background: #1a1612; container-type: size; }
+/* the photograph covers the panel at any shape, the overlays keep their place on it */
+.vt__stage { position: absolute; left: 50%; top: 50%; width: max(100cqw, 100cqh * 960 / 1247); aspect-ratio: 960 / 1247; transform: translate(-50%, -50%); }
+.vt__img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vt__jacket { clip-path: polygon(40% 100%, 40.5% 79%, 44% 66%, 51% 61.5%, 56% 60.5%, 56.5% 63.5%, 63.5% 64%, 64% 58.5%, 72% 57.5%, 79% 60%, 88% 66%, 94% 79%, 96% 100%);
+  filter: hue-rotate(var(--vt-hue, 0deg)) saturate(var(--vt-sat, 1)); opacity: 0; transition: opacity .7s ease, filter .7s ease; }
+.vt.is-recolour .vt__jacket { opacity: 1; }
+.vt__lens { position: absolute; left: 56%; top: 45.8%; width: 9.2%; height: 5%; opacity: 0; transition: opacity .6s ease, background-color .6s ease; mix-blend-mode: color; }
+.vt__lens::before, .vt__lens::after { content: ""; position: absolute; top: 0; bottom: 0; width: 46%; border-radius: 40%; background: var(--vt-lens, transparent); }
+.vt__lens::before { left: 0; } .vt__lens::after { right: 0; }
+.vt.is-tint .vt__lens { opacity: .95; }
+.vt__mesh { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.vt__mesh circle { fill: #7df3c0; } .vt__mesh path { fill: none; stroke: #7df3c0; stroke-width: .25; stroke-opacity: .75; }
+.vt__mesh-e { transform: translateY(12px); transition: opacity .5s ease; }
+.vt__mesh-b { transition: opacity .5s ease; }
+.vt[data-mode="apparel"] .vt__mesh-e, .vt[data-mode="eyewear"] .vt__mesh-b { opacity: 0; }
+.vt__scan { position: absolute; left: 0; right: 0; top: 0; height: 30%; background: linear-gradient(180deg, transparent, rgb(125 243 192 / .16) 85%, rgb(125 243 192 / .55)); animation: vt-scan 3.2s ease-in-out infinite; pointer-events: none; }
+@keyframes vt-scan { 0% { transform: translateY(-40%); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(260%); opacity: 0; } }
+.vt__chips { position: absolute; left: 14px; top: 14px; z-index: 2; display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: rgb(20 17 14 / .72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.vt__chips button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #efe7db; font: 500 13px/1 var(--font-text); cursor: pointer; }
+.vt__chips button[aria-pressed="true"] { background: #f6f2ec; color: #14110e; }
+.vt__sw { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 7px 12px 7px 8px; border-radius: 999px; background: rgb(246 242 236 / .94); }
+.vt__name { margin-left: auto; font: 500 12px/1.2 var(--font-mono); color: #3a332c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .sd__ghost, .vt__scan { display: none; } .sd__drop, .sd__dim, .pd__pane, .pd__rail, .sd__view img { animation: none; } .sd__drop, .sd__dim { opacity: 1; } }
+
+/* the two 3D configurator sections hold every option in view, so they grow past one screen by what that
+   takes instead of cutting the frame (the frame was laid over the next section at 1440 x 900) */
+main > section.section:has(.cfg--dense) { height: auto; min-height: 100vh; min-height: 100svh; }
+/* a short window: the floor list tightens so every floor stays inside the tower frame */
+@media (min-width: 640px) and (max-height: 820px) {
+  .est__floors { gap: 1px; }
+  .est__floors button { min-height: 22px; padding-block: 2px; }
+  .est__rail { padding-block: 6px; }
+}
+/* a very short window: the tower frame is too low for twelve floors, so the list steps aside as on a
+   phone; the card's arrows and its Open button still reach every floor */
+@media (min-width: 640px) and (max-height: 740px) { .est__rail { display: none; } }

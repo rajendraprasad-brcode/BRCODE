@@ -32,6 +32,53 @@ if (!reduce && 'IntersectionObserver' in window) {
   });
 }
 
+// 3. The virtual try-on card: Apparel recolours the jacket, Eyewear re-tints the lenses. A swatch sets the
+//    colour; left alone on screen, the card walks through the colours and switches mode on its own.
+const vt = document.querySelector('[data-tryon]');
+if (vt) {
+  const LOOKS = {
+    apparel: [['Signal red', 0, 1], ['Navy', 200, 0.7], ['Forest', 120, 0.55], ['Graphite', 0, 0.06]],
+    eyewear: [['Green mirror', '#2fae6a'], ['Amber', '#d98a2b'], ['Rose', '#d8577a'], ['Smoke', '#1c1c1c']],
+  };
+  const sw = [...vt.querySelectorAll('[data-vt-sw]')], name = vt.querySelector('[data-vt-name]');
+  const SW = { apparel: ['#c8261c', '#2f4a7a', '#3e5a3a', '#2a2624'], eyewear: ['#2fae6a', '#d98a2b', '#d8577a', '#1c1c1c'] };
+  let mode = 'apparel', idx = 0, auto = !reduce, timer;
+  const show = () => {
+    vt.dataset.mode = mode;
+    vt.querySelectorAll('[data-vt-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vtMode === mode)));
+    sw.forEach((b, k) => { b.style.setProperty('--sw', SW[mode][k]); b.setAttribute('aria-pressed', String(k === idx)); b.querySelector('.sr-only').textContent = LOOKS[mode][k][0]; });
+    if (mode === 'apparel') { const [n, hue, sat] = LOOKS.apparel[idx]; vt.style.setProperty('--vt-hue', hue + 'deg'); vt.style.setProperty('--vt-sat', sat); vt.classList.toggle('is-recolour', idx > 0); name.textContent = 'Field jacket · ' + n; }
+    else { const [n, c] = LOOKS.eyewear[idx]; vt.style.setProperty('--vt-lens', c); vt.classList.toggle('is-recolour', false); vt.classList.toggle('is-tint', idx > 0); name.textContent = 'Square frame · ' + n + ' lens'; }
+    if (mode === 'apparel') vt.classList.remove('is-tint');
+  };
+  const step = () => { idx = (idx + 1) % 4; if (idx === 0) mode = mode === 'apparel' ? 'eyewear' : 'apparel'; show(); };
+  vt.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    auto = false; clearInterval(timer);
+    if (b.dataset.vtMode) { mode = b.dataset.vtMode; idx = 0; } else if (b.dataset.vtSw) idx = +b.dataset.vtSw;
+    show();
+  });
+  show();
+  if (auto && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => { clearInterval(timer); if (e.isIntersecting && auto) timer = setInterval(() => { if (!document.hidden) step(); }, 2600); }, { threshold: 0.3 }).observe(vt);
+}
+
+// 4. The glass railing designer: glass and handrail buttons restyle the drawing, the name and the price
+const rl = document.querySelector('[data-railing]');
+if (rl) {
+  const panel = rl.querySelector('.pd'), st = { glass: 'clear', rail: 'steel' };
+  const GLASS = { clear: ['Clear glass', 0], bronze: ['Bronze glass', 260], frosted: ['Frosted glass', 180] };
+  const RAIL = { steel: ['steel rail', 0], black: ['black rail', 90], brass: ['brass rail', 320] };
+  const spec = () => {
+    panel.dataset.glass = st.glass; panel.dataset.rail = st.rail;
+    rl.querySelector('[data-pd-name]').textContent = `${GLASS[st.glass][0]} · ${RAIL[st.rail][0]} · 4 panels`;
+    rl.querySelector('[data-pd-price]').textContent = '€' + (1940 + GLASS[st.glass][1] + RAIL[st.rail][1]).toLocaleString('en-GB');
+    rl.querySelectorAll('[data-pd-glass]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pdGlass === st.glass)));
+    rl.querySelectorAll('[data-pd-rail]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pdRail === st.rail)));
+  };
+  rl.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.pdGlass) st.glass = b.dataset.pdGlass; else if (b.dataset.pdRail) st.rail = b.dataset.pdRail; else return; spec(); });
+  spec();
+}
+
 const svc = document.getElementById('services');
 if (svc) {
   const light = (item, on) => {
