@@ -20,7 +20,7 @@ const texCache = {};
 function finishMat(key) {
   const f = FINISH[key];
   if (f.wood) { texCache[key] ||= woodTexture({ base: f.wood[0], dark: f.wood[1], repeat: [1, 2] }); texCache[key].rotation = Math.PI / 2; return new THREE.MeshStandardMaterial({ map: texCache[key], roughness: 0.5 }); }
-  return new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.62 });
+  return new THREE.MeshPhysicalMaterial({ color: f.color, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.35 }); // a satin lacquer
 }
 const M = {
   carcass: new THREE.MeshStandardMaterial({ color: '#efe8dc', roughness: 0.7 }),
@@ -116,7 +116,7 @@ class Wardrobe {
   constructor(root) {
     this.root = root;
     const el = root.querySelector('[data-viewer="wardrobe"]');
-    const st = this.stage = new Stage(el, { fov: 32, far: 40, exposure: 1.0 });
+    const st = this.stage = new Stage(el, { fov: 32, far: 40, exposure: 1.0, post: { ao: { radius: 0.3, intensity: 1 }, bloom: { strength: 0.35, radius: 0.4, threshold: 2.2 } } });
     const s = st.scene;
     // a room corner: an oak floor and a soft wall behind
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), new THREE.MeshStandardMaterial({ map: woodTexture({ base: '#a98563', dark: '#6e5136', planks: 8, repeat: [4, 4] }), roughness: 0.6 }));

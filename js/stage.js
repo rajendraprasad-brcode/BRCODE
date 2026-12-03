@@ -5,9 +5,43 @@ import * as THREE from 'three';
 import { OrbitControls } from './vendor/addons/OrbitControls.js';
 import { RoomEnvironment } from './vendor/addons/RoomEnvironment.js';
 import { RoundedBoxGeometry } from './vendor/addons/RoundedBoxGeometry.js';
+import { EffectComposer } from './vendor/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from './vendor/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from './vendor/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
+import { Sky } from './vendor/addons/objects/Sky.js';
 
 export { THREE };
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// a phone or a touch tablet skips the ambient-occlusion pass and renders at a lower pixel ratio
+export const lite = matchMedia('(max-width: 639px), (pointer: coarse)').matches;
+
+// a physical dusk sky: the backdrop the camera sees and the light the glass and metal reflect
+export function duskSky(stage, { elevation = 3.5, azimuth = 210, turbidity = 7, rayleigh = 2.2, mie = 0.006, envScale = 1, size = 50 } = {}) {
+  const sky = new Sky(); sky.scale.setScalar(size); // inside the camera's far plane
+  const u = sky.material.uniforms;
+  u.turbidity.value = turbidity; u.rayleigh.value = rayleigh; u.mieCoefficient.value = mie; u.mieDirectionalG.value = 0.86;
+  const sun = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elevation), THREE.MathUtils.degToRad(azimuth));
+  u.sunPosition.value.copy(sun);
+  const envScene = new THREE.Scene(); const envSky = sky.clone(); envScene.add(envSky);
+  const env = stage.pmrem.fromScene(envScene, 0.02).texture;
+  stage.scene.environment = env; stage.scene.environmentIntensity = envScale;
+  return { sky, sun, env };
+}
+
+// lit and dark windows on a facade, drawn once: an emissive map for the city around the tower
+export function windowsTexture({ cols = 8, rows = 16, lit = 0.45, seed = 11 } = {}) {
+  const c = document.createElement('canvas'); c.width = cols * 16; c.height = rows * 16; const x = c.getContext('2d');
+  let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    if (r() > lit) continue;
+    const w = 0.7 + r() * 0.3; x.fillStyle = `rgb(${255 * w | 0},${(170 + r() * 50) * w | 0},${(90 + r() * 50) * w | 0})`;
+    x.fillRect(i * 16 + 3, j * 16 + 3, 10, 10);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; return t;
+}
 export const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const easeOut = t => 1 - Math.pow(1 - t, 3);
 
@@ -58,10 +92,10 @@ export function contactShadow(w = 3, d = 1.6, a = 0.5) {
 
 // ---------- the stage
 export class Stage {
-  constructor(el, { fov = 30, far = 120, exposure = 1.05 } = {}) {
+  constructor(el, { fov = 30, far = 120, exposure = 1.05, post = null } = {}) {
     this.el = el;
-    const renderer = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: location.search.includes('poster') });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const renderer = this.renderer = new THREE.WebGLRenderer({ antialias: !post, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: location.search.includes('poster') });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, post ? (lite ? 1.25 : 1.5) : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = exposure;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -89,8 +123,32 @@ export class Stage {
     this.tweens = new Set(); this.updaters = new Set(); this.resizers = new Set();
     this.visible = false; this.paused = false; this.dirty = true; this.clock = new THREE.Clock();
     new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; if (this.visible) this.wake(); }, { rootMargin: '120px' }).observe(el);
+    if (post) this.setupPost(post);
     new ResizeObserver(() => this.resize()).observe(el);
     el.classList.add('is-live');
+  }
+  // the finishing chain: a multisampled HDR render, ambient occlusion in the corners and contacts,
+  // a soft bloom on what glows (windows, lamps), then tone mapping and colour space in the output pass
+  setupPost({ ao = null, bloom = null } = {}) {
+    const r = this.renderer;
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const c = this.composer = new EffectComposer(r, target);
+    c.addPass(this.renderPass = new RenderPass(this.scene, this.camera));
+    if (ao && !lite) {
+      const g = this.gtao = new GTAOPass(this.scene, this.camera, 1, 1);
+      g.updateGtaoMaterial({ radius: ao.radius ?? 0.25, distanceExponent: 1, thickness: ao.thickness ?? 1, scale: ao.scale ?? 1, samples: 16 });
+      g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 16 });
+      g.blendIntensity = ao.intensity ?? 1;
+      c.addPass(g);
+    }
+    if (bloom) c.addPass(this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), bloom.strength ?? 0.4, bloom.radius ?? 0.5, bloom.threshold ?? 0.9));
+    c.addPass(new OutputPass());
+  }
+  draw() {
+    if (!this.composer) { this.renderer.render(this.scene, this.camera); return; }
+    this.renderPass.scene = this.scene; this.renderPass.camera = this.camera;
+    if (this.gtao) { this.gtao.scene = this.scene; this.gtao.camera = this.camera; }
+    this.composer.render();
   }
   // tween a 0..1 progress through fn over ms; resolves when done (instant under reduced motion)
   tween(ms, fn, ease = easeInOut) {
@@ -109,6 +167,7 @@ export class Stage {
   resize() {
     const r = this.el.getBoundingClientRect(); if (!r.width || !r.height) return;
     this.renderer.setSize(r.width, r.height, false);
+    if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(r.width, r.height); }
     this.camera.aspect = r.width / r.height; this.camera.updateProjectionMatrix();
     this.resizers.forEach(f => f(r)); this.wake();
   }
@@ -140,7 +199,7 @@ export class Stage {
       if (this.controls.enabled) { this.controls.autoRotate = turning; if (this.controls.update()) busy = true; }
       if (turning) busy = true;
       if (busy || this.dirty) {
-        this.renderer.render(this.scene, this.camera); this.dirty = false;
+        this.draw(); this.dirty = false;
         if (this.failed) return; this.el.classList.add('has-frame'); this.afterRender?.();
       }
       if (busy) this.raf = requestAnimationFrame(tick);

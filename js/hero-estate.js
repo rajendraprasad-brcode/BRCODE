@@ -1,6 +1,6 @@
 // BR Code.ai hero: a residential tower in 3D. The buyer picks a floor (the floors above lift away), picks a flat
 // on the opened floor plate, then walks through the flat's interior. Sample data: a 12-floor tower, 4 flats a floor.
-import { THREE, Stage, reduce, easeOut, easeInOut, rbox, at, woodTexture, hasWebGL } from './stage.js';
+import { THREE, Stage, reduce, easeOut, easeInOut, rbox, at, woodTexture, hasWebGL, duskSky, windowsTexture } from './stage.js';
 
 const FLOORS = 12, FH = 0.32, W = 2.4, D = 1.6, PODIUM = 0.45, LIFT = 1.15;
 const FLATS = [
@@ -14,47 +14,122 @@ const statusOf = (f, id) => { const h = (f * 7 + id.charCodeAt(0) * 13 + (f % 3)
 const pad = n => String(n).padStart(2, '0');
 const floorY = i => PODIUM + i * FH;
 
+// ---------- textures drawn once (1 unit = 10 m)
+function canvasTex(w, h, draw, { repeat = [1, 1], srgb = true } = {}) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); t.anisotropy = 8; return t;
+}
+const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+// a lit room seen from outside: a bright ceiling, a warm wash falling off to the floor, curtains and furniture in silhouette
+const roomTex = canvasTex(256, 128, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#fff1d8'); g.addColorStop(0.18, '#ffd29a'); g.addColorStop(0.7, '#a8693a'); g.addColorStop(1, '#3a2414');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  const r = rng(5);
+  for (let i = 0; i < 9; i++) { const px = r() * w; x.fillStyle = `rgba(255,248,230,${0.5 + r() * 0.4})`; x.beginPath(); x.ellipse(px, 6, 14, 4, 0, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = 'rgba(40,24,14,.55)';
+  for (let i = 0; i < 6; i++) { const px = r() * w, ww = 18 + r() * 40, hh = 18 + r() * 26; x.fillRect(px, h - hh - 8, ww, hh); }
+  x.fillStyle = 'rgba(255,235,205,.35)'; for (let i = 0; i < 4; i++) x.fillRect(r() * w, 0, 10 + r() * 16, h);
+});
+// sandstone cladding for the podium
+const stoneTex = canvasTex(512, 512, (x, w, h) => {
+  x.fillStyle = '#a89a88'; x.fillRect(0, 0, w, h); const r = rng(9);
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) { const o = (j % 2) * 64; x.fillStyle = `rgba(${90 + r() * 40},${80 + r() * 30},${70 + r() * 25},${0.12 + r() * 0.15})`; x.fillRect(i * 128 + o, j * 64, 126, 62); }
+  x.fillStyle = 'rgba(40,32,26,.45)'; for (let j = 0; j <= 8; j++) x.fillRect(0, j * 64, w, 2); for (let j = 0; j < 8; j++) for (let i = 0; i <= 4; i++) x.fillRect(i * 128 + (j % 2) * 64, j * 64, 2, 64);
+}, { repeat: [3, 1] });
+// the site plan, 40 × 40 units: asphalt, kerbed roads with lane marks, a paved plaza, lawns and planting
+const SITE = 40, PX = 2048, u2p = v => (v / SITE + 0.5) * PX;
+const siteTex = canvasTex(PX, PX, (x) => {
+  const r = rng(21);
+  x.fillStyle = '#2b2a29'; x.fillRect(0, 0, PX, PX);
+  for (let i = 0; i < 9000; i++) { x.fillStyle = `rgba(255,255,255,${r() * 0.04})`; x.fillRect(r() * PX, r() * PX, 2, 2); }
+  const rect = (x0, z0, x1, z1, fill) => { x.fillStyle = fill; x.fillRect(u2p(x0), u2p(z0), u2p(x1) - u2p(x0), u2p(z1) - u2p(z0)); };
+  // city blocks of pavement between the roads
+  for (const [a, b] of [[-20, -4.4], [-3.0, 3.0], [4.4, 20]]) for (const [c, d] of [[-20, -3.6], [-2.2, 2.6], [4.0, 20]]) rect(a, c, b, d, '#5d5852');
+  // lawns and planting round the tower plot
+  rect(-2.9, -2.1, 2.9, 2.5, '#6f685f');
+  for (const [a, c, b, d] of [[-2.8, 1.75, -1.35, 2.4], [1.35, 1.75, 2.8, 2.4], [-2.8, -2.0, -1.9, 1.6], [1.9, -2.0, 2.8, 1.6]]) rect(a, c, b, d, '#3d4a2f');
+  // plaza paving joints
+  x.strokeStyle = 'rgba(30,26,22,.35)'; x.lineWidth = 1.5;
+  for (let v = -2.9; v <= 2.9; v += 0.25) { x.beginPath(); x.moveTo(u2p(v), u2p(-2.1)); x.lineTo(u2p(v), u2p(2.5)); x.stroke(); }
+  for (let v = -2.1; v <= 2.5; v += 0.25) { x.beginPath(); x.moveTo(u2p(-2.9), u2p(v)); x.lineTo(u2p(2.9), u2p(v)); x.stroke(); }
+  // lane marks and crossings
+  x.fillStyle = 'rgba(235,228,210,.75)';
+  for (let v = -20; v < 20; v += 0.6) { x.fillRect(u2p(v), u2p(3.3) - 2, 18, 4); x.fillRect(u2p(-3.7) - 2, u2p(v), 4, 18); }
+  for (let k = 0; k < 7; k++) x.fillRect(u2p(-3.0) + k * 14, u2p(2.65), 7, u2p(4.0) - u2p(2.65));
+  // kerbs
+  x.fillStyle = '#9a948a';
+  for (const z of [2.6, 4.0]) x.fillRect(0, u2p(z) - 3, PX, 6);
+  for (const v of [-4.4, -3.0]) x.fillRect(u2p(v) - 3, 0, 6, PX);
+});
+
 // ---------- materials
 const M = {
-  slab: new THREE.MeshStandardMaterial({ color: '#b9b1a5', roughness: 0.8 }),
-  fin: new THREE.MeshStandardMaterial({ color: '#8a6440', metalness: 0.75, roughness: 0.38 }),
-  podium: new THREE.MeshStandardMaterial({ color: '#2f2b28', roughness: 0.6 }),
-  retail: new THREE.MeshStandardMaterial({ color: '#2a1c12', emissive: '#ffb36b', emissiveIntensity: 0.9, roughness: 0.3 }),
-  rail: new THREE.MeshPhysicalMaterial({ color: '#c9d6de', metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.35 }),
+  slab: new THREE.MeshStandardMaterial({ color: '#ddd5c8', roughness: 0.5 }),
+  fin: new THREE.MeshStandardMaterial({ color: '#b0835a', metalness: 1, roughness: 0.3 }),
+  podium: new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.72 }),
+  lobby: new THREE.MeshStandardMaterial({ color: '#120c08', emissive: '#ffffff', emissiveMap: roomTex, emissiveIntensity: 2.6, roughness: 0.2 }),
+  canopy: new THREE.MeshStandardMaterial({ color: '#1d1a17', metalness: 0.6, roughness: 0.35 }),
+  rail: new THREE.MeshPhysicalMaterial({ color: '#cfe0e8', metalness: 0.2, roughness: 0.04, transparent: true, opacity: 0.28, envMapIntensity: 1.5 }),
   plate: new THREE.MeshStandardMaterial({ color: '#efe9df', roughness: 0.85 }),
   wall: new THREE.MeshStandardMaterial({ color: '#faf7f2', roughness: 0.9 }),
   core: new THREE.MeshStandardMaterial({ color: '#3a3532', roughness: 0.7 }),
   furn: new THREE.MeshStandardMaterial({ color: '#cbbfae', roughness: 0.8 }),
-  leaf: new THREE.MeshStandardMaterial({ color: '#2f3d2b', roughness: 0.9 }),
-  trunk: new THREE.MeshStandardMaterial({ color: '#3a2a1e', roughness: 0.9 }),
-  city: new THREE.MeshStandardMaterial({ color: '#141210', roughness: 0.95 }),
+  leaf: new THREE.MeshStandardMaterial({ color: '#40532f', roughness: 0.85, flatShading: true }),
+  leaf2: new THREE.MeshStandardMaterial({ color: '#566b39', roughness: 0.85, flatShading: true }),
+  trunk: new THREE.MeshStandardMaterial({ color: '#3b2b1f', roughness: 0.9 }),
+  site: new THREE.MeshStandardMaterial({ map: siteTex, roughness: 0.82, metalness: 0.0 }),
+  pole: new THREE.MeshStandardMaterial({ color: '#2a2725', metalness: 0.7, roughness: 0.4 }),
+  lamp: new THREE.MeshStandardMaterial({ color: '#ffe2b8', emissive: '#ffd39a', emissiveIntensity: 7 }),
 };
-const glassMat = () => new THREE.MeshPhysicalMaterial({ color: '#26323b', metalness: 0.45, roughness: 0.05, transparent: true, opacity: 0.8, envMapIntensity: 1.1, emissive: '#ff6b1a', emissiveIntensity: 0 });
+// low-iron curtain glass: it mirrors the dusk sky and lets the lit rooms show through
+const glassMat = () => new THREE.MeshPhysicalMaterial({ color: '#2b3a45', metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.6, envMapIntensity: 1.35, emissive: '#ff6b1a', emissiveIntensity: 0 });
 
-function groundDisc() {
-  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
-  const g = x.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, '#fff'); g.addColorStop(0.6, '#777'); g.addColorStop(1, '#000');
-  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
-  const m = new THREE.Mesh(new THREE.CircleGeometry(7, 64), new THREE.MeshStandardMaterial({ color: '#1b1815', roughness: 0.95, transparent: true, alphaMap: new THREE.CanvasTexture(c) }));
-  m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m;
+// a broadleaf tree: a trunk and three lumpy crowns
+function tree(s = 1, seed = 1) {
+  const g = new THREE.Group(), r = rng(seed * 97 + 3);
+  g.add(at(rbox(0.025 * s, 0.24 * s, 0.025 * s, 0, M.trunk), 0, 0.12 * s, 0));
+  for (let k = 0; k < 3; k++) {
+    const geo = new THREE.IcosahedronGeometry((0.1 + r() * 0.06) * s, 1), p = geo.attributes.position;
+    for (let v = 0; v < p.count; v++) p.setXYZ(v, p.getX(v) * (0.85 + r() * 0.3), p.getY(v) * (0.8 + r() * 0.3), p.getZ(v) * (0.85 + r() * 0.3));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, k % 2 ? M.leaf2 : M.leaf); m.castShadow = true; m.receiveShadow = true;
+    m.position.set((r() - 0.5) * 0.12 * s, (0.3 + r() * 0.1) * s, (r() - 0.5) * 0.12 * s); g.add(m);
+  }
+  return g;
 }
-function tree(s = 1) {
+// a street lamp with a pool of light on the ground
+const poolTex = canvasTex(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,200,140,.55)'); g.addColorStop(1, 'rgba(255,200,140,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+function streetLamp() {
   const g = new THREE.Group();
-  g.add(at(rbox(0.03 * s, 0.22 * s, 0.03 * s, 0, M.trunk), 0, 0.11 * s, 0));
-  const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16 * s, 1), M.leaf); leaf.position.y = 0.32 * s; leaf.castShadow = true; g.add(leaf);
+  g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.42, 6), M.pole), 0, 0.21, 0));
+  g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), M.lamp), 0, 0.43, 0));
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = 0.004; g.add(pool);
+  return g;
+}
+// a car: a lacquered body, a dark glass cabin, head and tail lights
+function car(color) {
+  const g = new THREE.Group();
+  const body = new THREE.MeshPhysicalMaterial({ color, metalness: 0.6, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
+  g.add(at(rbox(0.44, 0.07, 0.18, 0.02, body), 0, 0.055, 0));
+  g.add(at(rbox(0.24, 0.06, 0.16, 0.025, new THREE.MeshStandardMaterial({ color: '#0d1114', metalness: 0.9, roughness: 0.1 })), -0.02, 0.11, 0));
+  const head = new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff4e0').multiplyScalar(3) }), tail = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2a1a').multiplyScalar(2.5) });
+  for (const z of [-0.06, 0.06]) { g.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.018, 0.03), head), 0.222, 0.065, z)); g.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.016, 0.03), tail), -0.222, 0.065, z)); }
   return g;
 }
 
 // ---------- the tower
 function buildFloor(i) {
   const g = new THREE.Group(); g.position.y = floorY(i);
-  g.add(at(rbox(W + 0.1, 0.035, D + 0.1, 0, M.slab), 0, 0.0175, 0));
+  g.add(at(rbox(W + 0.1, 0.035, D + 0.1, 0.004, M.slab), 0, 0.0175, 0));
   const glass = new THREE.Mesh(new THREE.BoxGeometry(W - 0.02, FH - 0.04, D - 0.02), glassMat());
   glass.position.y = 0.035 + (FH - 0.04) / 2; glass.userData.floor = i; g.add(glass);
   // the rooms behind the glass: a warm glow where someone is home
   const glows = FLATS.map(f => {
     const lit = (i * 3 + f.id.charCodeAt(0)) % 5 < 3;
-    const mat = new THREE.MeshStandardMaterial({ color: '#15130f', emissive: '#ffb36b', emissiveIntensity: lit ? 0.35 + ((i + f.x) % 3) * 0.25 : 0.02, roughness: 1 });
+    const map = roomTex.clone(); map.offset.x = ((i * 0.37 + f.x) % 1 + 1) % 1; map.needsUpdate = true;
+    const mat = new THREE.MeshStandardMaterial({ color: '#0e0c0a', emissive: '#ffffff', emissiveMap: map, emissiveIntensity: lit ? 1.5 + ((i + f.x * 3) % 3) * 0.5 : 0.04, roughness: 1 });
     const b = new THREE.Mesh(new THREE.BoxGeometry(W / 2 - 0.1, FH - 0.1, D / 2 - 0.1), mat);
     b.position.set(f.x, 0.035 + (FH - 0.04) / 2, f.z); g.add(b); return b;
   });
@@ -64,11 +139,11 @@ function buildFloor(i) {
   for (let z = -D / 2 + 0.1; z <= D / 2 - 0.09; z += 0.2) fins.push([W / 2 + 0.02, z, 1], [-W / 2 - 0.02, z, 1]);
   const finMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.018, FH - 0.035, 0.05), M.fin, fins.length);
   const o = new THREE.Object3D();
-  fins.forEach(([a, b, side], k) => { o.position.set(side ? a : a, 0.035 + (FH - 0.035) / 2, side ? b : b); if (side) o.position.set(a, o.position.y, b); else o.position.set(a, o.position.y, b); o.rotation.y = side ? Math.PI / 2 : 0; o.updateMatrix(); finMesh.setMatrixAt(k, o.matrix); });
-  finMesh.castShadow = true; g.add(finMesh);
-  // south balconies
-  g.add(at(rbox(W * 0.86, 0.03, 0.24, 0, M.slab), 0, 0.015, D / 2 + 0.12));
-  g.add(at(new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.1, 0.01), M.rail), 0, 0.08, D / 2 + 0.235));
+  fins.forEach(([a, b, side], k) => { o.position.set(a, 0.035 + (FH - 0.035) / 2, b); o.rotation.y = side ? Math.PI / 2 : 0; o.updateMatrix(); finMesh.setMatrixAt(k, o.matrix); });
+  finMesh.castShadow = true; finMesh.receiveShadow = true; g.add(finMesh);
+  // south balconies with glass balustrades
+  g.add(at(rbox(W * 0.86, 0.03, 0.24, 0.004, M.slab), 0, 0.015, D / 2 + 0.12));
+  g.add(at(new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.1, 0.008), M.rail), 0, 0.08, D / 2 + 0.235));
   // the floor plate, shown when the floor opens
   const plate = new THREE.Group(); plate.visible = false; plate.position.y = 0.035;
   plate.add(at(rbox(W - 0.04, 0.012, D - 0.04, 0, M.plate), 0, 0.006, 0));
@@ -94,25 +169,42 @@ function buildFloor(i) {
 
 function buildTower() {
   const tower = new THREE.Group();
-  tower.add(at(rbox(W + 1.2, PODIUM, D + 1.2, 0.02, M.podium), 0, PODIUM / 2, 0));
-  tower.add(at(rbox(W + 1.24, 0.12, 0.02, 0, M.retail), 0, 0.16, (D + 1.2) / 2 + 0.005));
-  tower.add(at(rbox(0.02, 0.12, D + 1.24, 0, M.retail), (W + 1.2) / 2 + 0.005, 0.16, 0));
+  // the podium: sandstone, a glazed lobby lit from inside, a dark metal canopy over the entrance
+  tower.add(at(rbox(W + 1.2, PODIUM, D + 1.2, 0.01, M.podium), 0, PODIUM / 2, 0));
+  tower.add(at(rbox(W + 0.6, 0.26, 0.02, 0, M.lobby), 0, 0.15, (D + 1.2) / 2 + 0.006));
+  tower.add(at(rbox(0.02, 0.26, D + 0.6, 0, M.lobby), (W + 1.2) / 2 + 0.006, 0.15, 0));
+  tower.add(at(rbox(1.1, 0.025, 0.4, 0.004, M.canopy), 0, 0.3, (D + 1.2) / 2 + 0.2));
   const floors = [];
   for (let i = 0; i < FLOORS; i++) { const f = buildFloor(i); floors.push(f); tower.add(f); }
   // the crown: a roof slab, a parapet and a pergola of fins
   const crown = new THREE.Group(); crown.position.y = floorY(FLOORS);
-  crown.add(at(rbox(W + 0.1, 0.05, D + 0.1, 0, M.slab), 0, 0.025, 0));
+  crown.add(at(rbox(W + 0.1, 0.05, D + 0.1, 0.004, M.slab), 0, 0.025, 0));
   for (let x = -W / 2 + 0.15; x < W / 2; x += 0.15) crown.add(at(rbox(0.02, 0.22, D * 0.7, 0, M.fin), x, 0.16, 0));
   tower.add(crown);
   return { tower, floors, crown };
 }
 
+// the street, the planting and the city round the plot
 function buildContext(scene) {
-  scene.add(groundDisc());
-  const pts = [[-2.2, 1.6], [2.3, 1.7], [-2.4, -1.4], [2.2, -1.6], [-1.2, 2.2], [1.2, 2.2], [0, 2.4], [-2.9, 0.2], [2.9, 0.1]];
-  pts.forEach(([x, z], k) => scene.add(at(tree(0.9 + (k % 3) * 0.15), x, 0, z)));
-  const blocks = [[-7.5, -6, 1.4, 2.4], [8, -5.5, 1.6, 1.9], [-9, 0.5, 1.2, 1.2], [9.2, 1.5, 1.3, 1.5], [0.5, -9.5, 2.4, 2.8], [-4.4, -8.6, 1.2, 1.4], [4.8, -8.8, 1.4, 2.2]];
-  blocks.forEach(([x, z, w, h]) => scene.add(at(rbox(w, h, w * 0.8, 0, M.city), x, h / 2, z)));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SITE, SITE), M.site);
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  // the rest of the city floor, out to where the haze takes it
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshStandardMaterial({ color: '#2b2a29', roughness: 0.9 }));
+  far.rotation.x = -Math.PI / 2; far.position.y = -0.003; scene.add(far);
+  const pts = [[-2.4, 2.1], [2.4, 2.1], [-1.7, 2.15], [1.7, 2.15], [-2.4, -1.5], [2.4, -1.5], [-2.4, 0.2], [2.4, 0.3], [-2.4, -0.6], [2.4, -0.7]];
+  pts.forEach(([x, z], k) => scene.add(at(tree(0.85 + (k % 3) * 0.15, k + 1), x, 0, z)));
+  for (let v = -9; v <= 9; v += 1.8) { scene.add(at(streetLamp(), v, 0, 2.7)); scene.add(at(streetLamp(), -2.9, 0, v + 0.6)); }
+  const cars = [[-6.2, 3.05, '#8a1c1c'], [-1.4, 3.05, '#d9d6cf'], [3.6, 3.55, '#1e2a36'], [7.4, 3.55, '#5b5f63'], [-3.45, -5.2, '#24272a']];
+  cars.forEach(([x, z, c], k) => { const m = car(c); m.position.set(x, 0, z); if (k === 4) m.rotation.y = Math.PI / 2; else if (z > 3.3) m.rotation.y = Math.PI; scene.add(m); });
+  // the city: a ring of towers with lit windows, fading into the haze
+  const r = rng(77);
+  for (let k = 0; k < 22; k++) {
+    const a = (k / 22) * Math.PI * 2 + r() * 0.2, rad = 10 + r() * 8, w = 0.9 + r() * 1.3, h = 1.0 + r() * 3.2, d = 0.8 + r() * 1.1;
+    const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+    const tex = windowsTexture({ cols: Math.max(4, Math.round(w * 6)), rows: Math.max(4, Math.round(h * 3.2)), lit: 0.25 + r() * 0.3, seed: 13 + k * 7 });
+    const mat = new THREE.MeshStandardMaterial({ color: '#1b1d20', metalness: 0.5, roughness: 0.35, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 2.0 });
+    const b = rbox(w, h, d, 0, mat); b.castShadow = false; b.position.set(x, h / 2, z); b.lookAt(0, h / 2, 0); scene.add(b);
+  }
 }
 
 // ---------- the flat's interior, for the walkthrough (metres)
@@ -127,7 +219,7 @@ function skyBackdrop() {
     for (let wy = 512 - 100 - h + 8; wy < 400; wy += 12) for (let wx = bx + 5; wx < bx + w - 5; wx += 10) if (r() < 0.28) x.fillRect(wx, wy, 4, 6);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(44, 22), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(44, 22), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.5, 1.5, 1.5) }));
   m.position.set(0, 4, 14); m.rotation.y = Math.PI; return m;
 }
 
@@ -136,7 +228,8 @@ function buildInterior(envTex) {
   const oak = woodTexture({ base: '#b58a5e', dark: '#7a5534', planks: 8, repeat: [3, 3] });
   const walnut = woodTexture({ base: '#5c3c27', dark: '#2e1d12', repeat: [1, 1] });
   const m = {
-    floor: new THREE.MeshStandardMaterial({ map: oak, roughness: 0.55 }),
+    floor: new THREE.MeshPhysicalMaterial({ map: oak, roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.25 }),
+    sheer: new THREE.MeshStandardMaterial({ color: '#f4efe6', roughness: 1, transparent: true, opacity: 0.55, side: THREE.DoubleSide }),
     wall: new THREE.MeshStandardMaterial({ color: '#ebe5dc', roughness: 0.92 }),
     ceil: new THREE.MeshStandardMaterial({ color: '#f5f1ea', roughness: 0.95 }),
     walnut: new THREE.MeshStandardMaterial({ map: walnut, roughness: 0.5 }),
@@ -172,6 +265,8 @@ function buildInterior(envTex) {
   B(9, 0.08, 0.1, m.frame, 0, 0.04, 3); B(9, 0.08, 0.1, m.frame, 0, H - 0.04, 3);
   add(new THREE.Mesh(new THREE.PlaneGeometry(9, H), m.glass), 0, H / 2, 3.01);
   scene.add(skyBackdrop());
+  // sheer curtains gathered at both ends of the glazing
+  for (const [x0, n] of [[-4.4, 7], [3.6, 7]]) for (let k = 0; k < n; k++) { const c = add(new THREE.Mesh(new THREE.PlaneGeometry(0.16, H - 0.12), m.sheer), x0 + k * 0.12, (H - 0.12) / 2, 2.86 - (k % 2) * 0.05); c.rotation.y = (k % 2 ? 0.5 : -0.5); }
   // living: fluted walnut media wall, TV, an L sofa, a round table and a rug
   for (let z = -1.0; z <= 2.6; z += 0.06) B(0.035, 2.5, 0.045, m.walnut, -4.47, 1.25, z);
   B(0.05, 0.9, 1.6, m.black, -4.42, 1.35, 0.8);
@@ -222,16 +317,18 @@ class Estate {
   constructor(root) {
     this.root = root;
     const el = root.querySelector('[data-viewer="estate"]');
-    const st = this.stage = new Stage(el, { fov: 30, far: 80, exposure: 1.0 });
+    const st = this.stage = new Stage(el, { fov: 30, far: 90, exposure: 0.55, post: { ao: { radius: 0.12, intensity: 0.85 }, bloom: { strength: 0.5, radius: 0.5, threshold: 0.92 } } });
     this.towerScene = st.scene;
     const s = st.scene;
-    s.environmentIntensity = 0.45; s.fog = new THREE.Fog('#0d0c0b', 14, 30);
-    s.add(new THREE.HemisphereLight('#ffe6cc', '#1a1512', 0.45));
-    const sun = new THREE.DirectionalLight('#ffcf9e', 2.4); sun.position.set(5, 8, 6);
-    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.radius = 5;
-    Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 6, bottom: -2, near: 1, far: 30 });
-    const rim = new THREE.DirectionalLight('#9fb7ff', 0.8); rim.position.set(-6, 4, -5);
-    s.add(sun, rim);
+    // golden hour: a physical sky low in the west, the sun raking across the facade, haze on the city
+    const { sky, sun: sunDir } = duskSky(st, { elevation: 3, azimuth: 245, envScale: 1.1 });
+    s.add(sky); this.sky = sky;
+    s.fog = new THREE.Fog('#8a7774', 13, 42);
+    s.add(new THREE.HemisphereLight('#a8bfe6', '#2c241e', 0.7));
+    const sun = new THREE.DirectionalLight('#ffb57e', 5.0); sun.position.copy(sunDir).multiplyScalar(14);
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.01; sun.shadow.radius = 4;
+    Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 40 });
+    s.add(sun);
     buildContext(s);
     const { tower, floors } = buildTower(); s.add(tower);
     this.tower = tower; this.floors = floors; this.glasses = floors.map(f => f.userData.glass);
@@ -282,7 +379,7 @@ class Estate {
     if (!this.nextFlick || now > this.nextFlick) {
       this.nextFlick = now + 700 + Math.random() * 900;
       const f = this.floors[(Math.random() * FLOORS) | 0], g = f.userData.glows[(Math.random() * 4) | 0];
-      const from = g.material.emissiveIntensity, to = from > 0.2 ? 0.02 : 0.5 + Math.random() * 0.6;
+      const from = g.material.emissiveIntensity, to = from > 0.2 ? 0.04 : 1.5 + Math.random() * 1.0;
       this.stage.tween(900, k => { g.material.emissiveIntensity = from + (to - from) * k; });
     }
     return false;
@@ -340,6 +437,8 @@ class Estate {
     if (!this.interior) this.interior = buildInterior(this.stage.envTex);
     this.mode = 'walk'; this.stage.scene = this.interior; this.stage.controls.enabled = false;
     this.stage.camera.fov = 64; this.stage.camera.updateProjectionMatrix();
+    // the interior is modelled in metres, the tower at 1:10: AO reach and exposure follow the scene
+    this.stage.renderer.toneMappingExposure = 0.8; this.stage.gtao?.updateGtaoMaterial({ radius: 0.6 }); if (this.stage.bloom) this.stage.bloom.threshold = 2.4;
     this.root.classList.add('is-walk');
     const curve = new THREE.CatmullRomCurve3(PATH.map(p => new THREE.Vector3(...p)), true, 'centripetal');
     const look = new THREE.CatmullRomCurve3(LOOK.map(p => new THREE.Vector3(...p)), true, 'centripetal');
@@ -368,6 +467,7 @@ class Estate {
     this.walk = null; this.mode = 'floor';
     this.stage.scene = this.towerScene; this.stage.controls.enabled = true;
     this.stage.camera.fov = 30; this.stage.camera.updateProjectionMatrix();
+    this.stage.renderer.toneMappingExposure = 0.55; this.stage.gtao?.updateGtaoMaterial({ radius: 0.12 }); if (this.stage.bloom) this.stage.bloom.threshold = 0.92;
     this.root.classList.remove('is-walk');
     const pose = this.floorPose(this.floor); this.stage.camera.position.set(...pose.pos); this.stage.controls.target.set(...pose.target); this.stage.controls.update();
     fade.classList.remove('is-on');

@@ -22,7 +22,7 @@ const woodMat = (key, [b, d], rough = 0.5) => new THREE.MeshStandardMaterial({ m
 function mats() {
   const f = FRONT[state.front], t = WORKTOP[state.top];
   return {
-    front: f.wood ? woodMat('f' + state.front, f.wood) : new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.55 }),
+    front: f.wood ? woodMat('f' + state.front, f.wood) : new THREE.MeshPhysicalMaterial({ color: f.color, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3 }),
     top: t.wood ? woodMat('t' + state.top, t.wood, t.rough) : new THREE.MeshPhysicalMaterial({ color: t.color, roughness: t.rough, clearcoat: 0.4, clearcoatRoughness: 0.3 }),
     carcass: new THREE.MeshStandardMaterial({ color: '#e9e3d8', roughness: 0.8 }),
     kick: new THREE.MeshStandardMaterial({ color: '#1e1d1c', roughness: 0.6 }),
@@ -102,10 +102,10 @@ class Kitchen {
   constructor(root) {
     this.root = root;
     const el = root.querySelector('[data-viewer="kitchen"]');
-    const st = this.stage = new Stage(el, { fov: 34, far: 40, exposure: 1.0 });
+    const st = this.stage = new Stage(el, { fov: 34, far: 40, exposure: 1.0, post: { ao: { radius: 0.3, intensity: 1 }, bloom: { strength: 0.35, radius: 0.4, threshold: 2.2 } } });
     const s = st.scene;
     s.background = new THREE.Color('#1c1916'); s.fog = new THREE.Fog('#1c1916', 8, 15);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 8), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.4 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 8), new THREE.MeshPhysicalMaterial({ map: floorTexture(), roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.12 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
     const wallMat = new THREE.MeshStandardMaterial({ color: '#ddd5c9', roughness: 0.95 });
     const back = new THREE.Mesh(new THREE.PlaneGeometry(10, 3.2), wallMat); back.position.set(0, 1.6, BACK_Z - DEPTH / 2); back.receiveShadow = true; s.add(back);
