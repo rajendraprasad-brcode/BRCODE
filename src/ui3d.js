@@ -16,8 +16,8 @@ const PANEL = 'rgba(18,16,14,0.84)', EDGE = 'rgba(255,255,255,0.11)';
 
 // uikit's bundled Inter atlas holds printable ASCII only: the page's typography (·, ×, arrows, bouclé) is
 // mapped to plain equivalents, accents are dropped, anything else is left out rather than drawn as a box
-const MAP = { '·': '/', '×': 'x', '•': '-', '–': '-', '—': '-', '←': '<', '→': '>', '‘': "'", '’': "'", '“': '"', '”': '"', '…': '...' };
-const ascii = s => s.replace(/[·×•–—←→‘’“”…]/g, c => MAP[c]).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
+const MAP = { '·': '/', '×': 'x', '•': '-', '–': '-', '—': '-', '←': '<', '→': '>', '‘': "'", '’': "'", '“': '"', '”': '"', '…': '...', '€': 'EUR ' };
+const ascii = s => s.replace(/[·×•–—←→‘’“”…€]/g, c => MAP[c]).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
 
 const swatchOf = b => (b.classList.contains('chip-sw') ? b.style.getPropertyValue('--sw').trim() || null : null);
 function labelOf(b) {

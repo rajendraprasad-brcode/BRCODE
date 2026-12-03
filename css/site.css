@@ -683,3 +683,11 @@ main > section.team { height: auto; min-height: auto; overflow: visible; padding
   background: var(--p-surface); border-right: 1px solid var(--line); box-shadow: 0 20px 60px rgb(0 0 0 / .45);
 }
 .app.ui.app--flip.ui3d-on > .app__pane--list:focus-within { left: auto; right: 0; border-right: 0; border-left: 1px solid var(--line); }
+/* the glass railing in live 3D (js/railing.js): the drawing is its still until the first frame lands */
+#tools .pd .viewer--pd { position: absolute; inset: 0; z-index: 1; }
+#tools .pd .viewer--pd .viewer__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#tools .pd:has(.viewer--pd.has-frame) .pd__svg { opacity: 0; transition: opacity .4s; }
+#tools .pd .pd__ctl, #tools .pd .pd__row { z-index: 3; }
+.ui3d-on :is(.pd__ctl, .pd__row):not(:focus-within) {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; opacity: 0; pointer-events: none;
+}

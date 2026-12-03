@@ -5229,8 +5229,9 @@ var Ao = "#f6f2ec", jo = "#a8a29a", Mo = "#ff6b1a", No = "#14110e", Po = "rgba(2
 	"’": "'",
 	"“": "\"",
 	"”": "\"",
-	"…": "..."
-}, zo = (e) => e.replace(/[·×•–—←→‘’“”…]/g, (e) => Ro[e]).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7e]/g, "").replace(/\s+/g, " ").trim(), Bo = (e) => e.classList.contains("chip-sw") && e.style.getPropertyValue("--sw").trim() || null;
+	"…": "...",
+	"€": "EUR "
+}, zo = (e) => e.replace(/[·×•–—←→‘’“”…€]/g, (e) => Ro[e]).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7e]/g, "").replace(/\s+/g, " ").trim(), Bo = (e) => e.classList.contains("chip-sw") && e.style.getPropertyValue("--sw").trim() || null;
 function Vo(e) {
 	let t = [...e.children].filter((e) => !e.classList.contains("sr-only")).map((e) => e.textContent.trim()).filter(Boolean);
 	return zo(t.length > 1 ? t.join(" / ") : e.textContent.trim() || e.getAttribute("aria-label") || "");
