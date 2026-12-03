@@ -138,9 +138,8 @@ main > section:not(.ground-inverse) .card.card--open, main > section:not(.ground
 .lux-top:focus-visible { outline: 2px solid #ff6b1a; outline-offset: 3px; }
 .lux-top svg { width: 18px; height: 18px; }
 
-/* the scroll choreography: the hero's text drifts up and fades while the stage settles back (js/luxe.js sets --hs, 0 to 1) */
+/* the scroll choreography: the hero's text drifts up and fades as the page scrolls (js/luxe.js sets --hs, 0 to 1); the stage keeps its size */
 .hero .hero__head { transform: translate3d(0, calc(var(--hs, 0) * -60px), 0); opacity: calc(1 - var(--hs, 0) * 1.1); }
-.hero .hero__stage { transform: scale(calc(1 - var(--hs, 0) * .06)) translate3d(0, calc(var(--hs, 0) * 40px), 0); transform-origin: 50% 0; }
 
 @media (max-width: 767px) {
   .nav .nav__bar { margin-top: 8px; height: calc(100% - 8px); padding-inline: 14px; }
@@ -148,7 +147,7 @@ main > section:not(.ground-inverse) .card.card--open, main > section:not(.ground
 }
 @media (prefers-reduced-motion: reduce) {
   .lux-ember, h2 .muted, h1 em { animation: none; }
-  .hero .hero__head, .hero .hero__stage { transform: none !important; opacity: 1 !important; }
+  .hero .hero__head { transform: none !important; opacity: 1 !important; }
   .card, .btn { transition: none; }
 }
 @media (hover: none), (pointer: coarse) { .lux-cursor { display: none; } }
@@ -166,4 +165,11 @@ main > section:not(.ground-inverse) .card.card--open, main > section:not(.ground
 @media (max-width: 767px) {
   .hero.hero--product .hero__head.hero__head--center { align-items: stretch; }
   .hero.hero--product .hero__head.hero__head--center h1 { font-size: clamp(2.3rem, 1.6rem + 3vw, 2.9rem); }
+}
+
+/* the tower stage stands as tall as the wardrobe and kitchen planners' 3D panes, so the hero grows past the fold */
+@media (min-width: 768px) {
+  main > section.hero.hero--product { height: auto; min-height: 100svh; padding-bottom: var(--s-8); }
+  .hero.hero--product .hero-text.hero__in { height: auto; }
+  .hero.hero--product .hero__head.hero__head--center + .hero__stage--live { flex: none; height: clamp(560px, 44vw, 660px); margin-bottom: 0; }
 }

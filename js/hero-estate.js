@@ -343,13 +343,16 @@ class Estate {
 
     this.ui();
     this.pointer();
-    // the floor list floats beside the tower on a uikit rail; hidden in the walk-through and in a frame too low for it
+    // the tower's controls float beside it on the same uikit panel as the wardrobe and kitchen planners:
+    // the floors, then whatever the card offers now (open a floor, step up or down, walk a flat, go back)
     ui3d(st, root, {
-      place: 'left', width: 128, tilt: 12, inset: 14,
-      groups: [{
-        label: 'Floor', select: '[data-est-floors] button', column: true,
-        when: () => root.dataset.mode !== 'walk' && el.clientHeight >= 470,
-      }],
+      place: 'left', width: 292, tilt: 8, shift: 160, title: '[data-est-card] .est__crumb',
+      onFit: () => { if (this.mode === 'tower' && !st.tweens.size) this.setTowerPose(true); },
+      groups: [
+        { label: 'Floor', select: '[data-est-floors] button', when: () => root.dataset.mode !== 'walk' },
+        { labelFrom: '[data-est-card] .est__title', select: '[data-est-card] button',
+          text: b => b.getAttribute('aria-label') || b.textContent },
+      ],
     });
     st.afterRender = () => this.placePins();
     st.updaters.add((dt, now) => this.life(dt, now));
@@ -360,7 +363,7 @@ class Estate {
     this.intro();
   }
   // the camera distance that keeps the whole tower in the frame at this aspect
-  towerDistance() { const a = this.stage.camera.aspect || 2; return 9.4 * Math.max(1, 1.25 / a); }
+  towerDistance() { const a = (this.stage.camera.aspect || 2) * (this.stage.freeFrac ?? 1); return 9.4 * Math.max(1, 1.25 / a); }
   setTowerPose(snap) {
     const d = this.towerDistance(), dir = new THREE.Vector3(0.55, 0.26, 0.8).normalize();
     const pos = dir.multiplyScalar(d).add(new THREE.Vector3(0, this.mid, 0));
@@ -410,7 +413,7 @@ class Estate {
     this.render();
   }
   floorPose(i) {
-    const fy = floorY(i), a = this.stage.camera.aspect || 2, d = 3.6 * Math.max(1, 1.4 / a);
+    const fy = floorY(i), a = (this.stage.camera.aspect || 2) * (this.stage.freeFrac ?? 1), d = 3.6 * Math.max(1, 1.4 / a);
     // on a portrait frame the card covers the lower part: aim lower so the plan sits above it
     const dy = a < 1 ? -0.75 : 0;
     return { pos: [d * 0.48, fy + d * 0.78 + dy, d * 0.72], target: [0, fy + 0.05 + dy, 0.05] };

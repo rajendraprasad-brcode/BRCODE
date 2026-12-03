@@ -672,7 +672,7 @@ main > section.team { height: auto; min-height: auto; overflow: visible; padding
    On a desktop each tool's options float inside its 3D view (the tool root gets .ui3d-on once the panel is up).
    The HTML controls stay in the page for keyboards and screen readers: hidden until focus moves into them,
    then they open over the frame as before. Phones and touch tablets never get .ui3d-on and keep the HTML. */
-.ui3d-on :is(.app__pane--list, .cfg__tools, .cz__seg, .cz__bar, .est__rail):not(:focus-within) {
+.ui3d-on :is(.app__pane--list, .cfg__tools, .cz__seg, .cz__bar, .est__rail, .est__card):not(:focus-within) {
   position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; opacity: 0; pointer-events: none;
 }
 .app.ui.ui3d-on { position: relative; grid-template-columns: minmax(0, 1fr); }
