@@ -186,3 +186,20 @@ main > section#try-on { height: auto; min-height: 100svh; overflow: visible; }
   #try-on .section-head.statement { grid-template-columns: minmax(0, 1fr); row-gap: var(--s-4); }
   #try-on .tryon { --p-h: clamp(260px, 42vh, 380px); }
 }
+
+/* ---------- About: each founder card is the video itself, the name and story set over its lower part */
+.team__grid { width: 100%; }
+.founder { position: relative; height: clamp(560px, calc(100vh - 200px), 720px); isolation: isolate; }
+.founder__media { position: absolute; inset: 0; height: auto; aspect-ratio: auto; z-index: 0; }
+.founder__media::after { height: 72%; z-index: 0;
+  background: linear-gradient(to top, rgb(7 6 6 / .97) 0%, rgb(7 6 6 / .88) 32%, rgb(7 6 6 / .45) 62%, transparent 100%); }
+.founder__media--soon { place-items: start center; padding-top: 18%; }
+.founder__body { position: absolute; inset: auto 0 0 0; z-index: 2; padding: 28px 28px 30px; }
+.founder__body h3 { font-size: 1.75rem; color: #f8f3ec; }
+.founder__body p:last-child { color: #d6cec2; }
+.founder__body .t-label { color: #ff8a4a; }
+.founder__sound, .founder__soon { top: 16px; bottom: auto; z-index: 3; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+@media (max-width: 960px) {
+  .founder { height: clamp(520px, 140vw, 680px); }
+  .founder__media { aspect-ratio: auto; }
+}
