@@ -58,6 +58,26 @@ if (vt) {
     if (b.dataset.vtMode) { mode = b.dataset.vtMode; idx = 0; } else if (b.dataset.vtSw) idx = +b.dataset.vtSw;
     show();
   });
+  // the jacket's matte, taken from the photograph itself: its strongly red pixels below the face
+  // (so the lips and the skin of the hand stay as they are) become the mask the recolour shows through
+  const jk = vt.querySelector('.vt__jacket');
+  const matte = () => {
+    try {
+      const w = 240, h = Math.round(w * jk.naturalHeight / jk.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(jk, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h), p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        const y = (i / 4 / w) | 0, r = p[i], g = p[i + 1], b = p[i + 2];
+        const red = y > h * 0.55 && r > 70 && r > g * 1.7 && r > b * 1.5;
+        p[i] = p[i + 1] = p[i + 2] = 255; p[i + 3] = red ? 255 : 0;
+      }
+      x.putImageData(d, 0, 0);
+      const url = `url(${c.toDataURL()})`;
+      jk.style.maskImage = jk.style.webkitMaskImage = url;
+      vt.classList.add('has-matte');
+    } catch (err) { /* no matte, no recolour: the photograph stays as shot */ }
+  };
+  if (jk.complete && jk.naturalWidth) matte(); else jk.addEventListener('load', matte, { once: true });
   show();
   if (auto && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => { clearInterval(timer); if (e.isIntersecting && auto) timer = setInterval(() => { if (!document.hidden) step(); }, 2600); }, { threshold: 0.3 }).observe(vt);
 }
