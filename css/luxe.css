@@ -152,3 +152,17 @@ main > section:not(.ground-inverse) .card.card--open, main > section:not(.ground
   .card, .btn { transition: none; }
 }
 @media (hover: none), (pointer: coarse) { .lux-cursor { display: none; } }
+
+/* the hero's words, centred in one column over the live tower: eyebrow, headline, lead, one link to the tools */
+.hero.hero--product .hero__head.hero__head--center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--s-4); }
+.hero.hero--product .hero__head.hero__head--center > :first-child { display: flex; flex-direction: column; align-items: center; gap: var(--s-4); }
+.hero.hero--product .hero__head.hero__head--center > :first-child > * { margin: 0; }
+.hero.hero--product .hero__head.hero__head--center .hero__eyebrow { margin: 0; }
+.hero.hero--product .hero__head.hero__head--center h1 { max-width: 22ch; margin: 0; font-size: clamp(2.6rem, 1.4rem + 3vw, 4.4rem); line-height: 1.04; }
+.hero.hero--product .hero__head.hero__head--center .hero__lead { max-width: 74ch; margin: 0; }
+.hero.hero--product .hero__head.hero__head--center > .btn-row { justify-content: center; margin-top: var(--s-2); }
+.hero.hero--product .hero__head.hero__head--center + .hero__stage--live { margin-top: var(--s-5); min-height: 0; }
+@media (max-width: 767px) {
+  .hero.hero--product .hero__head.hero__head--center { align-items: stretch; }
+  .hero.hero--product .hero__head.hero__head--center h1 { font-size: clamp(2.3rem, 1.6rem + 3vw, 2.9rem); }
+}
