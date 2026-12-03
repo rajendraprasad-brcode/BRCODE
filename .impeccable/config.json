@@ -29,6 +29,15 @@
         ],
         "createdAt": "2026-12-03T07:59:39.895Z",
         "reason": "vendored taste-skill kit demo page, not part of the BR Code.ai site; the kit's rules forbid editing its files"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-03T09:21:11.924Z",
+        "reason": "the warm halo on the services pipeline panel is the luxury glow the client asked for (gradients and rich lighting); a deliberate brand choice"
       }
     ]
   }
