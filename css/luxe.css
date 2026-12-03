@@ -288,3 +288,4 @@ main > section#try-on { height: auto; min-height: 100svh; overflow: visible; }
 @media (max-width: 1023px) { #virtual-try-on .vt__stage { width: max(calc(100cqh * 960 / 1247 * 1.1), 46cqw); } }
 @media (min-width: 1024px) { .tryon--app :is(.tryon__dim, .tryon__reticle) { left: 62%; } }
 
+.tryon--app .tryon__dim span { padding: 8px 12px; }
