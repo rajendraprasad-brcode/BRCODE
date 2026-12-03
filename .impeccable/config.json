@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "assets/objects/index.html"
+        ],
+        "createdAt": "2026-12-03T07:59:39.377Z",
+        "reason": "vendored taste-skill kit demo page, not part of the BR Code.ai site; the kit's rules forbid editing its files"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "assets/objects/product-render/views.html"
+        ],
+        "createdAt": "2026-12-03T07:59:39.630Z",
+        "reason": "vendored taste-skill kit demo page, not part of the BR Code.ai site; the kit's rules forbid editing its files"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "assets/objects/product-render/demo.html"
+        ],
+        "createdAt": "2026-12-03T07:59:39.895Z",
+        "reason": "vendored taste-skill kit demo page, not part of the BR Code.ai site; the kit's rules forbid editing its files"
+      }
+    ]
+  }
+}

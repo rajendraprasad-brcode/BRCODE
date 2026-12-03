@@ -51,7 +51,7 @@
 </head>
 <body>
 <!-- type: software (a studio selling its own 3D, AR and configurator software, plus project services)
-     deal: hero product (the live 3D sofa on the stage), nav nav-mega, close close-word, footer footer-statement,
+     deal: hero product (the live 3D tower on the stage: floors, flats, walkthrough), nav nav-mega, close close-word, footer footer-statement,
            rhythm dark-band, buttons pill, mark: the client's own logo, ground sand; palette: the client's logo colours
            (warm black, ember orange) through start.mjs brand; type urbanist (Urbanist + DM Mono)
      moments: marquee-row in #industries, liquid-type in #try-on (the statement on the dark band) -->
@@ -67,13 +67,13 @@
           <div class="wrap grid">
             <div class="menu-col span-3">
               <p class="t-label">Shape the product</p>
-              <a href="#configurator">Configurator<span>Every option on one 3D model</span></a>
+              <a href="#configurator">Configurator<span>Wardrobes, every door and drawer</span></a>
               <a href="#tools">3D customizer<span>Fabrics, finishes and colours</span></a>
-              <a href="#tools">Product designer<span>Modules your buyer assembles</span></a>
+              <a href="#kitchen">Product designer<span>Kitchens built module by module</span></a>
             </div>
             <div class="menu-col span-3">
               <p class="t-label">Place it in a room</p>
-              <a href="#tools">Space designer<span>Plan a room, walk it in 3D</span></a>
+              <a href="#top">Virtual tours<span>Floors, flats and walkthroughs</span></a>
               <a href="#try-on">AR try-on<span>True size on the buyer's floor</span></a>
               <a href="#tools">Virtual try-on<span>Finishes on real walls and tops</span></a>
             </div>
@@ -86,6 +86,7 @@
         </div>
       </div>
       <div class="nav__item"><a class="nav__link" href="#configurator">Configurator</a></div>
+      <div class="nav__item"><a class="nav__link" href="#kitchen">Kitchens</a></div>
       <div class="nav__item"><a class="nav__link" href="#industries">Industries</a></div>
       <div class="nav__item"><a class="nav__link" href="#services">Services</a></div>
       <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
@@ -100,77 +101,105 @@
 </header>
 
 <main id="top">
-  <!-- HERO: product. The stage holds the live 3D model of a lounge sofa (js/configurator.js), drag to turn it. -->
+  <!-- HERO: product. The stage holds a live 3D residential tower (js/hero-estate.js): pick a floor, pick a flat, walk through it. -->
   <section class="hero hero--product" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text hero__in">
       <div class="hero__head">
         <div>
-          <h1 id="hero-h">3D product configurators and AR try-on</h1>
-          <p class="hero__lead">Five tools on one 3D model of your product: buyers change the fabric, build the layout, plan the room and see it at true size on their own floor.</p>
+          <h1 id="hero-h">Virtual tours and 3D configurators</h1>
+          <p class="hero__lead">Buyers open a floor of your tower, pick a flat and walk its rooms; on your store they build a wardrobe or a kitchen module by module, in 3D and in AR.</p>
         </div>
         <div class="btn-row"><a class="btn btn--primary" href="mailto:hello@brcode.example?subject=Demo%20request">Book a demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#configurator">Try the configurator</a></div>
       </div>
       <div class="hero__stage hero__stage--live">
-        <div class="viewer" data-viewer="hero" role="img" aria-label="A three-seat lounge sofa in ember bouclé on brass legs, turning slowly; drag to turn it">
-          <img class="viewer__poster" src="assets/img/sofa-poster.png" alt="" aria-hidden="true">
+        <div class="est" data-estate data-live data-mode="tower">
+          <div class="viewer viewer--est" data-viewer="estate" role="img" aria-label="A twelve-floor residential tower turning slowly at dusk">
+            <img class="viewer__poster" src="assets/img/tower-poster.png" alt="" aria-hidden="true">
+          </div>
+          <div class="est__pins" data-est-pins></div>
+          <nav class="est__rail" aria-label="Floors of the sample tower"><p class="est__rail-h">Floor</p><div class="est__floors" data-est-floors></div></nav>
+          <div class="est__card" data-est-card aria-live="polite"><p class="est__crumb">Sample tower · 12 floors · 48 flats</p><p class="est__title">Pick a floor</p></div>
+          <div class="est__fade" aria-hidden="true"></div>
         </div>
       </div>
     </div></div>
   </section>
 
-  <!-- APP-FRAME: the configurator itself, options beside the live model -->
-  <section class="section" id="configurator" aria-labelledby="configurator-h">
+  <!-- APP-FRAME: the configurator itself, a fitted wardrobe (js/wardrobe.js): options beside the live model -->
+  <section class="section" id="configurator" aria-labelledby="configurator-h" style="--hm: 2">
     <div class="wrap">
       <div class="grid">
-        <div class="section-head span-5"><h2 id="configurator-h">One model, every option your buyer can order</h2></div>
+        <div class="section-head span-5"><h2 id="configurator-h">Wardrobe configurator: every door, finish and drawer</h2></div>
         <div class="span-6 start-7 config-intro">
-          <p>Pick the fabric, the legs and the layout on the left; the model on the right changes as you click. Your SKUs, prices and lead times sit behind each choice.</p>
+          <p>Set the width, the doors, the finish and the handles, then open the doors and choose what each bay holds. Click a bay in 3D to fill it. Each choice carries your code.</p>
         </div>
       </div>
-      <div class="ui app fill" data-config aria-label="The BR Code.ai configurator: options on the left, the live 3D sofa on the right">
+      <div class="ui app fill" data-wardrobe data-live aria-label="The BR Code.ai wardrobe configurator: options on the left, the live 3D wardrobe on the right">
         <div class="app__pane app__pane--list">
-          <div class="cfg">
-            <div class="cfg__bar"><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__crumb">Living · Sofas · Arlo three-seat</span></div>
-            <fieldset class="cfg__group">
-              <legend>Fabric</legend>
-              <div class="cfg__swatches">
-                <button type="button" class="sw" data-fabric="ember" aria-pressed="true" style="--sw:#b4532b"><span class="sw__chip"></span>Ember bouclé</button>
-                <button type="button" class="sw" data-fabric="sand" aria-pressed="false" style="--sw:#cdb999"><span class="sw__chip"></span>Sand linen</button>
-                <button type="button" class="sw" data-fabric="moss" aria-pressed="false" style="--sw:#5b684d"><span class="sw__chip"></span>Moss velvet</button>
-                <button type="button" class="sw" data-fabric="graphite" aria-pressed="false" style="--sw:#45464b"><span class="sw__chip"></span>Graphite wool</button>
-              </div>
+          <div class="cfg cfg--dense">
+            <div class="cfg__bar"><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__crumb" data-w-crumb>Bedroom · Wardrobes · Shaker natural oak</span></div>
+            <fieldset class="cfg__group"><legend>Width</legend><div class="cfg__seg"><button type="button" data-w-bays="2" aria-pressed="false">2 bays · 1.20 m</button><button type="button" data-w-bays="3" aria-pressed="true">3 bays · 1.80 m</button><button type="button" data-w-bays="4" aria-pressed="false">4 bays · 2.40 m</button></div></fieldset>
+            <fieldset class="cfg__group"><legend>Doors</legend><div class="cfg__seg"><button type="button" data-w-style="flat" aria-pressed="false">Flat</button><button type="button" data-w-style="shaker" aria-pressed="true">Shaker</button><button type="button" data-w-style="fluted" aria-pressed="false">Fluted</button><button type="button" data-w-style="glass" aria-pressed="false">Glass</button></div></fieldset>
+            <div class="cfg__pair">
+              <fieldset class="cfg__group"><legend>Finish</legend><div class="chip-row"><button type="button" class="chip-sw" data-w-finish="oak" aria-pressed="true" style="--sw:#c49a6c" title="Natural oak"><span class="sr-only">Natural oak</span></button><button type="button" class="chip-sw" data-w-finish="walnut" aria-pressed="false" style="--sw:#5e3d28" title="Walnut"><span class="sr-only">Walnut</span></button><button type="button" class="chip-sw" data-w-finish="sage" aria-pressed="false" style="--sw:#8b9a7e" title="Sage matt"><span class="sr-only">Sage matt</span></button><button type="button" class="chip-sw" data-w-finish="ivory" aria-pressed="false" style="--sw:#e8e1d3" title="Ivory matt"><span class="sr-only">Ivory matt</span></button><button type="button" class="chip-sw" data-w-finish="charcoal" aria-pressed="false" style="--sw:#2f3032" title="Charcoal"><span class="sr-only">Charcoal</span></button></div></fieldset>
+              <fieldset class="cfg__group"><legend>Handles</legend><div class="cfg__seg"><button type="button" data-w-handle="bar" aria-pressed="true">Bar</button><button type="button" data-w-handle="knob" aria-pressed="false">Knob</button><button type="button" data-w-handle="edge" aria-pressed="false">Grip</button></div></fieldset>
+            </div>
+            <fieldset class="cfg__group"><legend>Inside the bay</legend>
+              <div class="cfg__seg cfg__seg--bays"><button type="button" data-w-bay="0" aria-pressed="true">Bay 1</button><button type="button" data-w-bay="1" aria-pressed="false">Bay 2</button><button type="button" data-w-bay="2" aria-pressed="false">Bay 3</button><button type="button" data-w-bay="3" aria-pressed="false">Bay 4</button></div>
+              <div class="cfg__seg"><button type="button" data-w-inside="hang" aria-pressed="true">Hanging</button><button type="button" data-w-inside="shelves" aria-pressed="false">Shelves</button><button type="button" data-w-inside="drawers" aria-pressed="false">Drawers</button><button type="button" data-w-inside="mixed" aria-pressed="false">Mixed</button></div>
             </fieldset>
-            <fieldset class="cfg__group">
-              <legend>Legs</legend>
-              <div class="cfg__seg">
-                <button type="button" data-legs="brass" aria-pressed="true">Brass</button>
-                <button type="button" data-legs="walnut" aria-pressed="false">Walnut</button>
-                <button type="button" data-legs="black" aria-pressed="false">Black steel</button>
-              </div>
-            </fieldset>
-            <fieldset class="cfg__group">
-              <legend>Layout</legend>
-              <div class="cfg__seg">
-                <button type="button" data-seats="2" aria-pressed="false">Two seats</button>
-                <button type="button" data-seats="3" aria-pressed="true">Three seats</button>
-                <button type="button" data-seats="4" aria-pressed="false">Four seats</button>
-              </div>
-            </fieldset>
-            <dl class="cfg__spec">
-              <div><dt>Width</dt><dd data-cfg-width>2.30 m</dd></div>
-              <div><dt>Depth</dt><dd>0.94 m</dd></div>
-              <div><dt>SKU</dt><dd data-cfg-sku>ARL-3-EMB-BR</dd></div>
+            <dl class="cfg__spec cfg__spec--2">
+              <div><dt>Size</dt><dd data-w-size>1.80 × 2.38 × 0.60 m</dd></div>
+              <div><dt>Code</dt><dd data-w-sku>WRD-3S-OAK-B</dd></div>
             </dl>
           </div>
         </div>
         <div class="app__pane app__pane--open">
-          <div class="viewer viewer--app" data-viewer="app" role="img" aria-label="The configured sofa in 3D; drag to turn it">
-            <img class="viewer__poster" src="assets/img/sofa-poster.png" alt="" aria-hidden="true">
-            <img class="viewer__room" src="assets/img/photo-f62125506.jpg" srcset="assets/img/photo-f62125506-960.jpg 960w, assets/img/photo-f62125506.jpg 1280w" sizes="(max-width: 1023px) 100vw, 60vw" alt="" aria-hidden="true" loading="lazy" decoding="async" data-source="stand-in" data-subject="a living room">
+          <div class="viewer viewer--app" data-viewer="wardrobe" role="img" aria-label="A three-bay fitted wardrobe with shaker doors in natural oak; drag to turn it">
+            <img class="viewer__poster" src="assets/img/wardrobe-poster.jpg" alt="" aria-hidden="true">
           </div>
           <div class="cfg__tools">
-            <button type="button" class="cfg__tool" data-room aria-pressed="false">Show in a room</button>
-            <button type="button" class="cfg__tool" data-dims aria-pressed="false">Dimensions</button>
+            <button type="button" class="cfg__tool" data-w-open aria-pressed="false">Open the doors</button>
+            <button type="button" class="cfg__tool" data-w-lights aria-pressed="true">Inside lights</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APP-FRAME, mirrored: the product designer, a modular kitchen (js/kitchen.js) -->
+  <section class="section" id="kitchen" aria-labelledby="kitchen-h" style="--hm: 2">
+    <div class="wrap">
+      <div class="grid">
+        <div class="section-head span-5"><h2 id="kitchen-h">Kitchen planner: a modular kitchen, module by module</h2></div>
+        <div class="span-6 start-7 config-intro">
+          <p>Pick a layout, add a sink, a hob or an oven tower, click any module to move or remove it, and switch the fronts and the worktop. The run length and the parts list follow every change.</p>
+        </div>
+      </div>
+      <div class="ui app app--flip fill" data-kitchen data-live aria-label="The BR Code.ai kitchen planner: the live 3D kitchen on the left, the modules and finishes on the right">
+        <div class="app__pane app__pane--open">
+          <div class="viewer viewer--app" data-viewer="kitchen" role="img" aria-label="An L-shaped kitchen in sage with a white quartz worktop; drag to turn it">
+            <img class="viewer__poster" src="assets/img/kitchen-poster.jpg" alt="" aria-hidden="true">
+          </div>
+        </div>
+        <div class="app__pane app__pane--list">
+          <div class="cfg cfg--dense">
+            <div class="cfg__bar"><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__crumb">Kitchens · Planner · Project K-0214</span></div>
+            <fieldset class="cfg__group"><legend>Layout</legend><div class="cfg__seg"><button type="button" data-k-layout="straight" aria-pressed="false">Straight</button><button type="button" data-k-layout="l" aria-pressed="true">L-shape</button><button type="button" data-k-layout="island" aria-pressed="false">Island</button></div></fieldset>
+            <fieldset class="cfg__group"><legend>Add a module</legend><div class="mod-grid"><button type="button" data-k-add="base">+ Base 60</button><button type="button" data-k-add="drawer">+ Drawers 60</button><button type="button" data-k-add="sink">+ Sink 80</button><button type="button" data-k-add="hob">+ Hob 90</button><button type="button" data-k-add="oven">+ Oven 60</button><button type="button" data-k-add="fridge">+ Fridge 60</button></div></fieldset>
+            <fieldset class="cfg__group"><legend>Selected module</legend>
+              <div class="mod-sel"><span data-k-sel>Sink 80 · 4 of 7</span><button type="button" class="est__icon" data-k-left aria-label="Move the module left">←</button><button type="button" class="est__icon" data-k-right aria-label="Move the module right">→</button><button type="button" class="mod-sel__rm" data-k-remove>Remove</button></div>
+            </fieldset>
+            <div class="cfg__pair">
+              <fieldset class="cfg__group"><legend>Fronts</legend><div class="chip-row"><button type="button" class="chip-sw" data-k-front="sage" aria-pressed="true" style="--sw:#7d8c74" title="Sage"><span class="sr-only">Sage</span></button><button type="button" class="chip-sw" data-k-front="navy" aria-pressed="false" style="--sw:#27354a" title="Ink blue"><span class="sr-only">Ink blue</span></button><button type="button" class="chip-sw" data-k-front="oak" aria-pressed="false" style="--sw:#c39a6b" title="Oak"><span class="sr-only">Oak</span></button><button type="button" class="chip-sw" data-k-front="ivory" aria-pressed="false" style="--sw:#ebe4d6" title="Ivory"><span class="sr-only">Ivory</span></button><button type="button" class="chip-sw" data-k-front="clay" aria-pressed="false" style="--sw:#a2563a" title="Terracotta"><span class="sr-only">Terracotta</span></button></div></fieldset>
+              <fieldset class="cfg__group"><legend>Handles</legend><div class="cfg__seg"><button type="button" data-k-handle="brass" aria-pressed="true">Brass</button><button type="button" data-k-handle="black" aria-pressed="false">Black</button><button type="button" data-k-handle="none" aria-pressed="false">None</button></div></fieldset>
+            </div>
+            <fieldset class="cfg__group"><legend>Worktop</legend><div class="cfg__seg"><button type="button" data-k-top="quartz" aria-pressed="true">White quartz</button><button type="button" data-k-top="granite" aria-pressed="false">Black granite</button><button type="button" data-k-top="oak" aria-pressed="false">Oak block</button></div></fieldset>
+            <dl class="cfg__spec">
+              <div><dt>Back run</dt><dd data-k-run>4.70 m + 1.80 m</dd></div>
+              <div><dt>Parts</dt><dd data-k-count>10 modules</dd></div>
+              <div><dt>Wall left</dt><dd data-k-room>0.70 m of wall left</dd></div>
+            </dl>
           </div>
         </div>
       </div>
@@ -227,12 +256,12 @@
           </div></div>
         </article>
         <article class="card card--row card--open span-4">
-          <h3>Product designer for modular layouts</h3>
-          <p>The 3D product designer snaps corners, seats and chaises into a layout you can make.</p>
+          <h3>Product designer for modular kitchens</h3>
+          <p>The 3D product designer snaps base, wall and tall units into a kitchen you can make.</p>
           <div class="panel"><div class="mods" aria-hidden="true">
             <div class="mods__shape"><i class="m1"></i><i class="m2"></i><i class="m3"></i><i class="m4"></i></div>
-            <div class="mods__parts"><span>Corner</span><span>Seat</span><span>Chaise</span><span class="mods__add">+ Ottoman</span></div>
-            <div class="mats__row"><span class="mats__name">4 modules</span><span class="mats__code">3.10 × 1.70 m</span></div>
+            <div class="mods__parts"><span>Base</span><span>Sink</span><span>Hob</span><span class="mods__add">+ Oven tower</span></div>
+            <div class="mats__row"><span class="mats__name">4 modules</span><span class="mats__code">2.90 m run</span></div>
           </div></div>
         </article>
         <article class="card card--row card--open span-4">
@@ -267,7 +296,7 @@
           <h3>Try-on for kitchens and materials</h3>
           <p>Laminates, tiles and stone tried on the buyer's own room.</p>
         </a>
-        <a class="card card--row card--open span-4 ind" href="#services">
+        <a class="card card--row card--open span-4 ind" href="#top">
           <div class="panel panel--top plan-mini"><svg viewBox="0 0 400 250" aria-hidden="true"><path d="M40 20H360V196H40Z M200 20V104 M200 144V196 M40 112H120 M160 112H200 M270 20V84" /><rect x="64" y="44" width="70" height="40" rx="5"/><rect x="230" y="140" width="96" height="36" rx="6" class="acc"/><circle cx="300" cy="56" r="18"/><text x="40" y="232">Unit B-04 · 2 bed · 86 m²</text></svg></div>
           <h3>3D tours for real estate</h3>
           <p>Floor plans buyers walk in 3D before the walls are up.</p>
@@ -369,6 +398,8 @@
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="assets/diagrams/mount.js"></script>
-<script type="module" src="js/configurator.js"></script>
+<script type="module" src="js/hero-estate.js"></script>
+<script type="module" src="js/wardrobe.js"></script>
+<script type="module" src="js/kitchen.js"></script>
 </body>
 </html>
