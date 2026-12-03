@@ -9,7 +9,7 @@ const FLATS = [
   { id: 'C', x: -0.6, z: 0.4, beds: 2, area: 84, view: 'South-west, with a balcony' },
   { id: 'D', x: 0.6, z: 0.4, beds: 1, area: 58, view: 'South-east, with a balcony' },
 ];
-const STATUS = { available: { name: 'Available', color: '#d4af37' }, reserved: { name: 'Reserved', color: '#d8c3a0' }, sold: { name: 'Sold', color: '#55524d' } };
+const STATUS = { available: { name: 'Available', color: '#ff6b1a' }, reserved: { name: 'Reserved', color: '#d8c3a0' }, sold: { name: 'Sold', color: '#55524d' } };
 const statusOf = (f, id) => { const h = (f * 7 + id.charCodeAt(0) * 13 + (f % 3) * 5) % 10; return h < 5 ? 'available' : h < 7 ? 'reserved' : 'sold'; };
 const pad = n => String(n).padStart(2, '0');
 const floorY = i => PODIUM + i * FH;
@@ -83,7 +83,7 @@ const M = {
   lamp: new THREE.MeshStandardMaterial({ color: '#ffe2b8', emissive: '#ffd39a', emissiveIntensity: 7 }),
 };
 // low-iron curtain glass: it mirrors the dusk sky and lets the lit rooms show through
-const glassMat = () => new THREE.MeshPhysicalMaterial({ color: '#2b3a45', metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.6, envMapIntensity: 1.35, emissive: '#d4af37', emissiveIntensity: 0 });
+const glassMat = () => new THREE.MeshPhysicalMaterial({ color: '#2b3a45', metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.6, envMapIntensity: 1.35, emissive: '#ff6b1a', emissiveIntensity: 0 });
 
 // a broadleaf tree: a trunk and three lumpy crowns
 function tree(s = 1, seed = 1) {

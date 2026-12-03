@@ -5217,7 +5217,7 @@ function ko(e) {
 	return e.button != null;
 }
 // src/ui3d.js
-var Ao = "#f6f2ec", jo = "#a8a29a", Mo = "#d4af37", No = "#14110e", Po = "rgba(255,255,255,0.075)", Fo = "rgba(255,255,255,0.16)", Io = "rgba(18,16,14,0.84)", Lo = "rgba(255,255,255,0.11)", Ro = {
+var Ao = "#f6f2ec", jo = "#a8a29a", Mo = "#ff6b1a", No = "#14110e", Po = "rgba(255,255,255,0.075)", Fo = "rgba(255,255,255,0.16)", Io = "rgba(18,16,14,0.84)", Lo = "rgba(255,255,255,0.11)", Ro = {
 	"·": "/",
 	"×": "x",
 	"•": "-",

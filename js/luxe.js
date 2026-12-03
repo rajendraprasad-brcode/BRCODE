@@ -1,7 +1,7 @@
 // BR Code.ai, the luxe layer's motion (styles in css/luxe.css). Content never changes here.
 // 1. A percentage preloader, once per visit (sessionStorage "lux-loaded").
 // 2. The header tightens once the page scrolls; the hero's text drifts up as the stage settles (--hs).
-// 3. On a fine pointer: a metal ring cursor that grows over anything clickable, magnetic nav links and
+// 3. On a fine pointer: a copper ring cursor that grows over anything clickable, magnetic nav links and
 //    buttons, cards that tilt in 3D and light their edge where the cursor is (cards holding a live 3D
 //    viewer only light, so dragging the model is never fought).
 // 4. A back-to-top button that appears after the first screen, magnetic too.

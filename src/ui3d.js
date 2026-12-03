@@ -10,7 +10,7 @@ import { PerspectiveCamera, Scene, NoToneMapping } from 'three';
 import { Fullscreen, Container, Text, reversePainterSortStable } from '@pmndrs/uikit';
 import { forwardHtmlEvents } from '@pmndrs/pointer-events';
 
-const INK = '#f6f2ec', MUTED = '#a8a29a', ACCENT = '#d4af37', ACCENT_INK = '#14110e';
+const INK = '#f6f2ec', MUTED = '#a8a29a', ACCENT = '#ff6b1a', ACCENT_INK = '#14110e';
 const CHIP = 'rgba(255,255,255,0.075)', CHIP_HOVER = 'rgba(255,255,255,0.16)';
 const PANEL = 'rgba(18,16,14,0.84)', EDGE = 'rgba(255,255,255,0.11)';
 
