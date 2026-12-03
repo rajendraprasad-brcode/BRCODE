@@ -29,7 +29,7 @@ function mats() {
     handle: state.handle === 'brass' ? new THREE.MeshStandardMaterial({ color: '#c4975a', metalness: 1, roughness: 0.28 }) : new THREE.MeshStandardMaterial({ color: '#151515', metalness: 0.6, roughness: 0.35 }),
     steel: new THREE.MeshStandardMaterial({ color: '#c9c9c6', metalness: 1, roughness: 0.25 }),
     glass: new THREE.MeshPhysicalMaterial({ color: '#0d0d0e', metalness: 0.2, roughness: 0.05, clearcoat: 1 }),
-    sel: new THREE.MeshBasicMaterial({ color: '#ff6b1a', transparent: true, opacity: 0.22, depthWrite: false }),
+    sel: new THREE.MeshBasicMaterial({ color: '#d4af37', transparent: true, opacity: 0.22, depthWrite: false }),
   };
 }
 

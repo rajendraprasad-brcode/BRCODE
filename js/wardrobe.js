@@ -34,7 +34,7 @@ const M = {
   shirt: ['#d9cbb6', '#5f6b7a', '#efe9df', '#8c4a35', '#2d3a4a', '#b9a58c'].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })),
   box: new THREE.MeshStandardMaterial({ color: '#cdbba0', roughness: 0.9 }),
   wall: new THREE.MeshStandardMaterial({ color: '#d8d0c4', roughness: 0.95 }),
-  select: new THREE.MeshBasicMaterial({ color: '#ff6b1a', transparent: true, opacity: 0.16, depthWrite: false }),
+  select: new THREE.MeshBasicMaterial({ color: '#d4af37', transparent: true, opacity: 0.16, depthWrite: false }),
 };
 
 // what one bay holds inside
