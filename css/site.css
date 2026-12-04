@@ -703,6 +703,34 @@ main > section.team { height: auto; min-height: auto; overflow: visible; padding
 }
 
 
-/* the book-a-demo form in the closing section: under the heading, the width of a comfortable form */
-.demo-form { max-width: 880px; margin-top: var(--s-7); margin-bottom: var(--s-8); }
+/* the book-a-demo pop-up (#demo-dialog): a native modal dialog over a dimmed, blurred page */
+.demo-dialog {
+  width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto;
+  margin: auto; padding: var(--s-7); border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--bg) 92%, var(--ink)); color: var(--ink);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+}
+.demo-dialog::backdrop { background: rgba(8, 6, 5, .62); backdrop-filter: blur(6px); }
+.demo-dialog[open] { animation: demo-in .26s cubic-bezier(.2, .8, .2, 1); }
+.demo-dialog[open]::backdrop { animation: demo-fade .26s ease-out; }
+@keyframes demo-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes demo-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .demo-dialog[open], .demo-dialog[open]::backdrop { animation: none; } }
+html.is-demo-open { overflow: hidden; }
+.demo-dialog__head { display: flex; align-items: start; justify-content: space-between; gap: var(--s-5); margin-bottom: var(--s-6);
+  position: sticky; top: calc(-1 * var(--s-7)); z-index: 1; margin-top: calc(-1 * var(--s-7)); padding-top: var(--s-7); padding-bottom: var(--s-4);
+  background: color-mix(in oklab, var(--bg) 92%, var(--ink)); }
+.demo-dialog__head h2 { font-size: clamp(28px, 3.2vw, 40px); line-height: 1.1; margin-bottom: var(--s-3); }
+.demo-dialog__close {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer;
+  transition: background .2s, transform .15s;
+}
+.demo-dialog__close:hover { background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.demo-dialog__close:active { transform: scale(.94); }
+.demo-dialog__close svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; fill: none; }
 .demo-form__trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+@media (max-width: 639px) {
+  .demo-dialog { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; padding: var(--s-6) var(--s-5); }
+  .demo-dialog__head { top: calc(-1 * var(--s-6)); margin-top: calc(-1 * var(--s-6)); padding-top: var(--s-6); }
+}

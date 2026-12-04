@@ -418,43 +418,8 @@
     <div class="closing__cta close--word">
       <div class="section-head--split">
         <div><h2 id="close-h">Book a demo with your own product</h2><p class="t-lead">Send one product and its options; we show it to you in 3D and AR on the call.</p></div>
+        <a class="btn btn--primary" href="#demo">Book a demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       </div>
-      <!-- BOOK A DEMO: assets/system.js checks the fields; js/demo-form.js then emails every field to the BR Code.ai
-           inbox through EmailJS (the inbox address lives in the EmailJS template, not in this page). Without
-           JavaScript the mailto: stand-in opens the visitor's mail app. -->
-      <form class="form demo-form" id="demo" action="mailto:hello@brcode.example?subject=Demo%20request" method="post" enctype="text/plain"
-            data-sent="Your demo request is in. We reply within one working day to book the call."
-            data-failed="The request did not go through. Try again in a minute." novalidate>
-        <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="demo-form__trap">
-        <div class="field"><label for="d-name">Name</label>
-          <input id="d-name" name="Name" type="text" autocomplete="name" required aria-describedby="d-name-err">
-          <p class="field__error" id="d-name-err" hidden>Write your name.</p></div>
-        <div class="field"><label for="d-email">Work email</label>
-          <input id="d-email" name="Email" type="email" autocomplete="email" inputmode="email" required aria-describedby="d-email-err">
-          <p class="field__error" id="d-email-err" hidden>Write an email address with an @, like name@company.com.</p></div>
-        <div class="field"><label for="d-company">Company</label>
-          <input id="d-company" name="Company" type="text" autocomplete="organization" required aria-describedby="d-company-err">
-          <p class="field__error" id="d-company-err" hidden>Write the company the demo is for.</p></div>
-        <div class="field"><label for="d-phone">Phone <span class="muted">(optional)</span></label>
-          <input id="d-phone" name="Phone" type="tel" autocomplete="tel" inputmode="tel"></div>
-        <div class="field field--full"><label for="d-tool">What to see in the demo</label>
-          <select id="d-tool" name="Tool" required aria-describedby="d-tool-err">
-            <option value="">Choose a tool</option>
-            <option>3D configurator</option>
-            <option>Live space designer</option>
-            <option>3D customizer</option>
-            <option>AR try-on</option>
-            <option>Virtual try-on</option>
-            <option>Not sure yet</option>
-          </select>
-          <p class="field__error" id="d-tool-err" hidden>Choose the tool you want to see.</p></div>
-        <div class="field field--full"><label for="d-message">Your product and its options</label>
-          <textarea id="d-message" name="Message" rows="4" required aria-describedby="d-message-err"></textarea>
-          <p class="field__error" id="d-message-err" hidden>Tell us which product to show, and its sizes, finishes or fabrics.</p></div>
-        <div class="btn-row"><button class="btn btn--primary" type="submit">Book a demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button></div>
-        <p class="form__status" role="status" data-form-status></p>
-        <p class="t-small muted">We reply within one working day. Your details are used only to arrange the demo (see <a class="link" href="privacy.html">Privacy</a>).</p>
-      </form>
       <p class="close__word" aria-hidden="true">BR Code.ai</p>
     </div>
     <div class="closing__links">
@@ -474,6 +439,53 @@
     </div>
   </div>
 </footer>
+
+<!-- BOOK A DEMO pop-up: every "Book a demo" link (href="#demo") opens it (js/demo-form.js), as does arriving at
+     index.html#demo. assets/system.js checks the fields; js/demo-form.js emails every field to the BR Code.ai inbox
+     through EmailJS (the inbox address lives in the EmailJS template, not in this page). Without JavaScript the
+     mailto: stand-in opens the visitor's mail app. -->
+<dialog class="demo-dialog" id="demo-dialog" aria-labelledby="demo-h">
+  <div class="demo-dialog__head">
+    <div>
+      <h2 id="demo-h">Book a demo</h2>
+      <p class="muted">Send one product and its options; we show it to you in 3D and AR on the call.</p>
+    </div>
+    <button class="demo-dialog__close" type="button" data-demo-close aria-label="Close the demo form"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg></button>
+  </div>
+  <form class="form demo-form" id="demo" action="mailto:hello@brcode.example?subject=Demo%20request" method="post" enctype="text/plain"
+        data-sent="Your demo request is in. We reply within one working day to book the call."
+        data-failed="The request did not go through. Try again in a minute." novalidate>
+    <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="demo-form__trap">
+    <div class="field"><label for="d-name">Name</label>
+      <input id="d-name" name="Name" type="text" autocomplete="name" required aria-describedby="d-name-err">
+      <p class="field__error" id="d-name-err" hidden>Write your name.</p></div>
+    <div class="field"><label for="d-email">Work email</label>
+      <input id="d-email" name="Email" type="email" autocomplete="email" inputmode="email" required aria-describedby="d-email-err">
+      <p class="field__error" id="d-email-err" hidden>Write an email address with an @, like name@company.com.</p></div>
+    <div class="field"><label for="d-company">Company</label>
+      <input id="d-company" name="Company" type="text" autocomplete="organization" required aria-describedby="d-company-err">
+      <p class="field__error" id="d-company-err" hidden>Write the company the demo is for.</p></div>
+    <div class="field"><label for="d-phone">Phone <span class="muted">(optional)</span></label>
+      <input id="d-phone" name="Phone" type="tel" autocomplete="tel" inputmode="tel"></div>
+    <div class="field field--full"><label for="d-tool">What to see in the demo</label>
+      <select id="d-tool" name="Tool" required aria-describedby="d-tool-err">
+        <option value="">Choose a tool</option>
+        <option>3D configurator</option>
+        <option>Live space designer</option>
+        <option>3D customizer</option>
+        <option>AR try-on</option>
+        <option>Virtual try-on</option>
+        <option>Not sure yet</option>
+      </select>
+      <p class="field__error" id="d-tool-err" hidden>Choose the tool you want to see.</p></div>
+    <div class="field field--full"><label for="d-message">Your product and its options</label>
+      <textarea id="d-message" name="Message" rows="4" required aria-describedby="d-message-err"></textarea>
+      <p class="field__error" id="d-message-err" hidden>Tell us which product to show, and its sizes, finishes or fabrics.</p></div>
+    <div class="btn-row"><button class="btn btn--primary" type="submit">Book a demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button></div>
+    <p class="form__status" role="status" data-form-status></p>
+    <p class="t-small muted">We reply within one working day. Your details are used only to arrange the demo (see <a class="link" href="privacy.html">Privacy</a>).</p>
+  </form>
+</dialog>
 
 <script type="module" src="assets/system.js"></script>
 <script src="js/vendor/emailjs/email.min.js" defer></script>
