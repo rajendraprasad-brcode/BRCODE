@@ -94,7 +94,7 @@
       <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
     </nav>
     <div class="nav__actions">
-      <a class="btn btn--primary" href="mailto:hello@brcode.example?subject=Demo%20request">Book a demo</a>
+      <a class="btn btn--primary" href="#demo">Book a demo</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -418,8 +418,47 @@
     <div class="closing__cta close--word">
       <div class="section-head--split">
         <div><h2 id="close-h">Book a demo with your own product</h2><p class="t-lead">Send one product and its options; we show it to you in 3D and AR on the call.</p></div>
-        <a class="btn btn--primary" href="mailto:hello@brcode.example?subject=Demo%20request">Book a demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       </div>
+      <!-- BOOK A DEMO: sent by assets/system.js to data-endpoint (FormSubmit's form-to-email relay), which emails every
+           field to the BR Code.ai inbox as a table. The first request sends a one-time activation email to that inbox;
+           once it is confirmed, FormSubmit gives a random alias that can replace the address in data-endpoint. -->
+      <form class="form demo-form" id="demo" action="https://formsubmit.co/rajendraprasad@brcode.ai" method="post"
+            data-endpoint="https://formsubmit.co/ajax/rajendraprasad@brcode.ai"
+            data-sent="Your demo request is in. We reply within one working day to book the call."
+            data-failed="The request did not go through. Try again in a minute." novalidate>
+        <input type="hidden" name="_subject" value="New demo request from the BR Code.ai website">
+        <input type="hidden" name="_template" value="table">
+        <input type="hidden" name="_captcha" value="false">
+        <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" class="demo-form__trap">
+        <div class="field"><label for="d-name">Name</label>
+          <input id="d-name" name="Name" type="text" autocomplete="name" required aria-describedby="d-name-err">
+          <p class="field__error" id="d-name-err" hidden>Write your name.</p></div>
+        <div class="field"><label for="d-email">Work email</label>
+          <input id="d-email" name="Email" type="email" autocomplete="email" inputmode="email" required aria-describedby="d-email-err">
+          <p class="field__error" id="d-email-err" hidden>Write an email address with an @, like name@company.com.</p></div>
+        <div class="field"><label for="d-company">Company</label>
+          <input id="d-company" name="Company" type="text" autocomplete="organization" required aria-describedby="d-company-err">
+          <p class="field__error" id="d-company-err" hidden>Write the company the demo is for.</p></div>
+        <div class="field"><label for="d-phone">Phone <span class="muted">(optional)</span></label>
+          <input id="d-phone" name="Phone" type="tel" autocomplete="tel" inputmode="tel"></div>
+        <div class="field field--full"><label for="d-tool">What to see in the demo</label>
+          <select id="d-tool" name="Tool" required aria-describedby="d-tool-err">
+            <option value="">Choose a tool</option>
+            <option>3D configurator</option>
+            <option>Live space designer</option>
+            <option>3D customizer</option>
+            <option>AR try-on</option>
+            <option>Virtual try-on</option>
+            <option>Not sure yet</option>
+          </select>
+          <p class="field__error" id="d-tool-err" hidden>Choose the tool you want to see.</p></div>
+        <div class="field field--full"><label for="d-message">Your product and its options</label>
+          <textarea id="d-message" name="Message" rows="4" required aria-describedby="d-message-err"></textarea>
+          <p class="field__error" id="d-message-err" hidden>Tell us which product to show, and its sizes, finishes or fabrics.</p></div>
+        <div class="btn-row"><button class="btn btn--primary" type="submit">Book a demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></button></div>
+        <p class="form__status" role="status" data-form-status></p>
+        <p class="t-small muted">We reply within one working day. Your details are used only to arrange the demo (see <a class="link" href="privacy.html">Privacy</a>).</p>
+      </form>
       <p class="close__word" aria-hidden="true">BR Code.ai</p>
     </div>
     <div class="closing__links">

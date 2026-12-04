@@ -702,3 +702,7 @@ main > section.team { height: auto; min-height: auto; overflow: visible; padding
   .hero--product:has(.hero__stage--live) .hero__head > .btn-row { grid-row: 3; }
 }
 
+
+/* the book-a-demo form in the closing section: under the heading, the width of a comfortable form */
+.demo-form { max-width: 880px; margin-top: var(--s-7); margin-bottom: var(--s-8); }
+.demo-form__trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
