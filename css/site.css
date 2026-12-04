@@ -247,8 +247,16 @@
 .est__icon:hover { background: rgb(255 255 255 / .08); }
 .est__icon:disabled { opacity: .35; cursor: not-allowed; }
 .est__step { display: flex; gap: 6px; }
-.est__progress { height: 3px; margin: var(--s-1) 0 var(--s-3); border-radius: 2px; background: rgb(255 255 255 / .12); overflow: hidden; }
-.est__progress i { display: block; height: 100%; background: var(--p-accent); transform-origin: left; transform: scaleX(0); }
+.est__rooms { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.est__room { padding: 7px 11px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .16); background: transparent; color: var(--ink); font: 500 12px/1 var(--font-text); cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.est__room:hover { background: rgb(255 255 255 / .08); }
+.est__room[aria-pressed="true"] { background: var(--p-accent); color: var(--p-accent-ink); border-color: transparent; }
+.est__hot { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; color: #fff; font: 500 12px/1 var(--font-text); }
+.est__hot[hidden] { display: none; }
+.est__hot span { padding: 6px 10px; border-radius: 999px; background: rgb(20 18 16 / .72); white-space: nowrap; transition: background-color .2s ease; }
+.est__hot i { width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .92); background: rgb(255 255 255 / .2); box-shadow: 0 2px 12px rgb(0 0 0 / .35); transform: perspective(240px) rotateX(58deg); transition: transform .2s ease, background-color .2s ease; }
+.est__hot:hover span, .est__hot:focus-visible span { background: var(--p-accent); color: var(--p-accent-ink); }
+.est__hot:hover i { transform: perspective(240px) rotateX(58deg) scale(1.14); background: rgb(255 255 255 / .4); }
 .est__pins { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .est__pin { position: absolute; left: 0; top: 0; display: grid; gap: 3px; padding: 7px 11px; border-radius: 10px; pointer-events: auto; cursor: pointer; text-align: left; white-space: nowrap;
   background: rgb(20 18 16 / .88); border: 1px solid rgb(255 255 255 / .14); color: var(--ink); font: 500 12px/1.2 var(--font-text); transition: background-color .2s ease, color .2s ease; }

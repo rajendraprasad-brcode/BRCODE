@@ -4,7 +4,7 @@
 // floor cloned twelve times, the podium, the crown and two street trees, in an afternoon daylight. Until it has
 // loaded, or if it fails, the boxes drawn below stand in for it. The glass and the lit rooms stay drawn here:
 // they are what the buyer hovers and clicks.
-import { THREE, Stage, reduce, easeOut, easeInOut, rbox, at, woodTexture, hasWebGL, duskSky, ui3d } from './stage.js';
+import { THREE, Stage, reduce, easeOut, easeInOut, rbox, at, hasWebGL, duskSky, ui3d } from './stage.js';
 import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from './vendor/addons/loaders/DRACOLoader.js';
 
@@ -273,110 +273,39 @@ function loadTowerModel() {
   });
 }
 
-// ---------- the flat's interior, for the walkthrough (metres)
-function skyBackdrop() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#2a3550'); g.addColorStop(0.55, '#a8705a'); g.addColorStop(0.72, '#f0a96a'); g.addColorStop(1, '#3a2c24');
-  x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
-  let s = 3; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let b = 0; b < 26; b++) {
-    const w = 30 + r() * 70, h = 60 + r() * 170, bx = r() * 1024; x.fillStyle = `rgb(${28 + r() * 16},${26 + r() * 12},${30 + r() * 12})`; x.fillRect(bx, 512 - 110 - h, w, h + 110);
-    x.fillStyle = 'rgba(255,190,120,.85)';
-    for (let wy = 512 - 100 - h + 8; wy < 400; wy += 12) for (let wx = bx + 5; wx < bx + w - 5; wx += 10) if (r() < 0.28) x.fillRect(wx, wy, 4, 6);
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(44, 22), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.5, 1.5, 1.5) }));
-  m.position.set(0, 4, 14); m.rotation.y = Math.PI; return m;
-}
-
-function buildInterior(envTex) {
-  const scene = new THREE.Scene(); scene.environment = envTex; scene.background = new THREE.Color('#1a1714');
-  const oak = woodTexture({ base: '#b58a5e', dark: '#7a5534', planks: 8, repeat: [3, 3] });
-  const walnut = woodTexture({ base: '#5c3c27', dark: '#2e1d12', repeat: [1, 1] });
-  const m = {
-    floor: new THREE.MeshPhysicalMaterial({ map: oak, roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.25 }),
-    sheer: new THREE.MeshStandardMaterial({ color: '#f4efe6', roughness: 1, transparent: true, opacity: 0.55, side: THREE.DoubleSide }),
-    wall: new THREE.MeshStandardMaterial({ color: '#ebe5dc', roughness: 0.92 }),
-    ceil: new THREE.MeshStandardMaterial({ color: '#f5f1ea', roughness: 0.95 }),
-    walnut: new THREE.MeshStandardMaterial({ map: walnut, roughness: 0.5 }),
-    front: new THREE.MeshStandardMaterial({ color: '#6f7d68', roughness: 0.55 }),
-    top: new THREE.MeshStandardMaterial({ color: '#efebe5', roughness: 0.25 }),
-    fabric: new THREE.MeshPhysicalMaterial({ color: '#8a8175', roughness: 0.9, sheen: 1, sheenColor: new THREE.Color('#e9dfcf'), sheenRoughness: 0.6 }),
-    rug: new THREE.MeshStandardMaterial({ color: '#cdbfa8', roughness: 1 }),
-    black: new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.35, metalness: 0.2 }),
-    brass: new THREE.MeshStandardMaterial({ color: '#c4975a', metalness: 1, roughness: 0.3 }),
-    frame: new THREE.MeshStandardMaterial({ color: '#2b2622', metalness: 0.6, roughness: 0.4 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: 0, roughness: 0.02, transparent: true, opacity: 0.08 }),
-    lamp: new THREE.MeshStandardMaterial({ color: '#fff3df', emissive: '#ffd9a3', emissiveIntensity: 2.2 }),
-    leaf: new THREE.MeshStandardMaterial({ color: '#3f5a37', roughness: 0.8 }),
-    pot: new THREE.MeshStandardMaterial({ color: '#d8cfc2', roughness: 0.8 }),
-    art: new THREE.MeshStandardMaterial({ color: '#c46a3c', roughness: 0.9 }),
+// ---------- the walkthrough: 360-degree panoramas of the flat, rendered in Blender Cycles in afternoon daylight
+// (blender/flat.py writes assets/img/flat/<room>.jpg and spots.json, each viewpoint's position in the Blender scene)
+const PANO = 'assets/img/flat/';
+// each room's hotspots: the room they lead to and, where a wall is in the way, the door to walk to (Blender metres,
+// x east, y north); without one the hotspot sits on the floor under the next viewpoint
+const DOOR_LIVING = [1.75, 2.95], DOOR_BED = [2.35, 2.95];
+const LINKS = {
+  living: [['dining'], ['kitchen'], ['balcony']],
+  dining: [['living'], ['kitchen'], ['balcony'], ['bedroom', DOOR_LIVING]],
+  kitchen: [['living'], ['dining'], ['bedroom', DOOR_LIVING]],
+  bedroom: [['kitchen', DOOR_BED], ['balcony']],
+  balcony: [['living'], ['dining'], ['bedroom']],
+};
+const SHORT = { living: 'Living room', dining: 'Dining', kitchen: 'Kitchen', bedroom: 'Bedroom', balcony: 'Balcony' };
+// Blender (x, y, z up) into the panorama sphere's frame: the image centre, Blender +y, faces three's -x
+const fromBlender = (x, y, z) => new THREE.Vector3(-y, z, -x);
+const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
+function buildPano() {
+  const scene = new THREE.Scene();
+  const geo = new THREE.SphereGeometry(50, 96, 64); geo.scale(-1, 1, 1);
+  const layer = (opacity, order) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, depthTest: false, toneMapped: false }));
+    m.renderOrder = order; m.visible = opacity > 0; scene.add(m); return m;
   };
-  const add = (mesh, x, y, z) => { scene.add(at(mesh, x, y, z)); return mesh; };
-  const B = (w, h, d, mat, x, y, z, r = 0) => add(rbox(w, h, d, r, mat), x, y, z);
-  const H = 2.8;
-  // shell: floor, ceiling, walls (the window wall at +z is glass)
-  B(9, 0.04, 6, m.floor, 0, -0.02, 0);
-  B(9, 0.04, 6, m.ceil, 0, H + 0.02, 0).castShadow = false;
-  B(9, H, 0.12, m.wall, 0, H / 2, -3.06);
-  B(0.12, H, 6, m.wall, 4.56, H / 2, 0);
-  B(0.12, H, 6, m.wall, -4.56, H / 2, 0);
-  // bedroom door opening in the back wall, a bed beyond it
-  B(1.1, H - 2.2, 0.14, m.wall, -3.1, 2.2 + (H - 2.2) / 2, -3.06);
-  B(0.06, 2.2, 0.16, m.walnut, -3.68, 1.1, -3.06); B(0.06, 2.2, 0.16, m.walnut, -2.52, 1.1, -3.06);
-  B(3.2, H, 0.12, m.wall, -3.1, H / 2, -6.2); B(3.2, 0.04, 3.2, m.floor, -3.1, -0.02, -4.6);
-  B(1.8, 0.4, 2.1, m.fabric, -3.1, 0.2, -5.0, 0.06); B(1.9, 0.9, 0.08, m.walnut, -3.1, 0.75, -6.08);
-  // the window wall: frames, mullions, glass and the city at dusk
-  for (const x of [-4.5, -3, -1.5, 0, 1.5, 3, 4.5]) B(0.06, H, 0.1, m.frame, x, H / 2, 3);
-  B(9, 0.08, 0.1, m.frame, 0, 0.04, 3); B(9, 0.08, 0.1, m.frame, 0, H - 0.04, 3);
-  add(new THREE.Mesh(new THREE.PlaneGeometry(9, H), m.glass), 0, H / 2, 3.01);
-  scene.add(skyBackdrop());
-  // sheer curtains gathered at both ends of the glazing
-  for (const [x0, n] of [[-4.4, 7], [3.6, 7]]) for (let k = 0; k < n; k++) { const c = add(new THREE.Mesh(new THREE.PlaneGeometry(0.16, H - 0.12), m.sheer), x0 + k * 0.12, (H - 0.12) / 2, 2.86 - (k % 2) * 0.05); c.rotation.y = (k % 2 ? 0.5 : -0.5); }
-  // living: fluted walnut media wall, TV, an L sofa, a round table and a rug
-  for (let z = -1.0; z <= 2.6; z += 0.06) B(0.035, 2.5, 0.045, m.walnut, -4.47, 1.25, z);
-  B(0.05, 0.9, 1.6, m.black, -4.42, 1.35, 0.8);
-  B(0.4, 0.35, 2.2, m.walnut, -4.25, 0.18, 0.8);
-  B(2.4, 0.02, 2.0, m.rug, -2.6, 0.01, 0.9);
-  B(0.95, 0.42, 2.6, m.fabric, -1.55, 0.21, 0.7, 0.08); B(0.25, 0.42, 2.6, m.fabric, -1.15, 0.55, 0.7, 0.08);
-  B(1.8, 0.42, 0.95, m.fabric, -2.3, 0.21, 1.95, 0.08); B(1.8, 0.42, 0.25, m.fabric, -2.3, 0.55, 2.38, 0.08);
-  const ct = add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 48), m.walnut), -2.9, 0.38, 0.7); ct.castShadow = true;
-  add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.35, 16), m.brass), -2.9, 0.18, 0.7);
-  // dining: table, six chairs, a brass pendant
-  B(2.0, 0.05, 0.95, m.walnut, 1.2, 0.75, 1.5, 0.01);
-  for (const x of [0.45, 1.95]) B(0.08, 0.72, 0.8, m.black, x, 0.36, 1.5);
-  for (const x of [0.6, 1.2, 1.8]) for (const s of [-1, 1]) { B(0.44, 0.05, 0.44, m.fabric, x, 0.46, 1.5 + s * 0.7, 0.02); B(0.44, 0.45, 0.05, m.fabric, x, 0.7, 1.5 + s * 0.92, 0.02); }
-  add(new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1.0, 6), m.black), 1.2, H - 0.5, 1.5);
-  add(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.04, 48), m.brass), 1.2, H - 1.02, 1.5);
-  add(new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.01, 48), m.lamp), 1.2, H - 1.05, 1.5);
-  // kitchen: a run on the back wall, wall units, an island with stools
-  B(4.6, 0.86, 0.62, m.front, 1.9, 0.43, -2.69, 0.01); B(4.62, 0.04, 0.66, m.top, 1.9, 0.88, -2.69);
-  B(4.6, 0.7, 0.36, m.front, 1.9, 1.95, -2.82, 0.01);
-  for (let x = -0.2; x < 4.2; x += 0.6) B(0.3, 0.015, 0.02, m.brass, x, 0.72, -2.37);
-  B(0.9, 2.3, 0.64, m.walnut, -0.85, 1.15, -2.7);
-  B(2.2, 0.9, 0.95, m.walnut, 1.8, 0.45, -1.1, 0.01); B(2.3, 0.05, 1.05, m.top, 1.8, 0.92, -1.1);
-  for (const x of [1.1, 1.8, 2.5]) { add(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 24), m.fabric), x, 0.68, -0.45); add(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.66, 8), m.brass), x, 0.33, -0.45); }
-  for (const x of [1.2, 2.4]) { add(new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.9, 6), m.black), x, H - 0.45, -1.1); add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), m.lamp), x, H - 0.95, -1.1); }
-  // the right wall: a large painting and a plant
-  B(1.4, 1.0, 0.03, m.art, 4.48, 1.6, 0.3); B(1.46, 1.06, 0.02, m.frame, 4.5, 1.6, 0.3);
-  add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.5, 24), m.pot), 3.9, 0.25, 2.4);
-  for (let k = 0; k < 7; k++) { const l = add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), m.leaf), 3.9 + Math.sin(k * 2.3) * 0.18, 0.75 + k * 0.12, 2.4 + Math.cos(k * 1.7) * 0.18); l.castShadow = true; }
-  // recessed lights
-  for (const [x, z] of [[-3, -1.6], [-1, -1.6], [-3, 0.6], [-1, 0.6], [3.4, 0.8], [-3, -4.6]]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.01, 20), m.lamp), x, H - 0.005, z);
-  // light: low warm sun through the glass, a soft sky, warm lamps
-  scene.add(new THREE.HemisphereLight('#fff3e2', '#3a2c22', 0.75));
-  const sun = new THREE.DirectionalLight('#ffc48a', 2.6); sun.position.set(3, 4.5, 10); sun.target.position.set(-1, 0, -1);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.radius = 4;
-  Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 });
-  scene.add(sun, sun.target);
-  for (const [x, z] of [[1.2, 1.5], [1.8, -1.1], [-2.6, 0.8], [-3.1, -4.6]]) { const p = new THREE.PointLight('#ffd3a0', 4.5, 7, 2); p.position.set(x, H - 0.3, z); scene.add(p); }
-  return scene;
+  return { scene, base: layer(1, 0), top: layer(0, 1) };
 }
-
-// the walk: a closed path through the flat, what the eye looks at along it, and the room each stretch shows
-const PATH = [[-0.6, 1.55, -2.2], [-1.0, 1.55, -0.3], [-0.4, 1.55, 1.9], [1.9, 1.55, 2.3], [3.3, 1.55, 0.3], [2.6, 1.55, -1.8], [0.3, 1.55, -1.9]];
-const LOOK = [[-3.4, 1.1, 1.2], [-4.4, 1.3, 1.0], [1.4, 1.0, 1.5], [2.0, 1.1, -2.7], [-1.6, 1.2, 2.6], [-0.9, 1.3, -2.6], [-3.1, 1.2, -4.4]];
-const ROOMS = [[0, 'Living room · 5.4 × 4.2 m'], [0.28, 'Dining · seats six'], [0.42, 'Kitchen · island and pantry'], [0.6, 'Living room · city view'], [0.74, 'Kitchen · 4.6 m run'], [0.86, 'Main bedroom · 3.2 × 3.4 m']];
+let spotsReq = null;
+const loadSpots = () => (spotsReq ??= fetch(PANO + 'spots.json').then(r => { if (!r.ok) throw new Error(`spots.json ${r.status}`); return r.json(); }).catch(err => { spotsReq = null; throw err; }));
+const panoTex = new Map(), texLoader = new THREE.TextureLoader();
+const loadPano = id => {
+  if (!panoTex.has(id)) panoTex.set(id, texLoader.loadAsync(`${PANO}${id}.jpg`).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }).catch(err => { panoTex.delete(id); throw err; }));
+  return panoTex.get(id);
+};
 
 // ---------- the experience
 class Estate {
@@ -518,50 +447,70 @@ class Estate {
     this.render();
   }
   async enterWalk() {
-    if (!this.flat) return;
-    const fade = this.root.querySelector('.est__fade');
-    // dive into the flat, then cut through a warm fade to the interior
+    if (!this.flat || this.mode === 'walk') return;
+    const st = this.stage, fade = this.root.querySelector('.est__fade');
+    // dive into the flat while the first panorama loads, then cut through a fade to the inside
     const fy = floorY(this.floor), f = this.flat;
+    const ready = Promise.all([loadSpots(), loadPano('living')]);
     fade.classList.add('is-on');
-    await this.stage.fly([f.x * 0.6, fy + 0.5, f.z + 0.9], [f.x, fy + 0.08, f.z], 700);
-    if (!this.interior) this.interior = buildInterior(this.stage.envTex);
-    this.mode = 'walk'; this.stage.scene = this.interior; this.stage.controls.enabled = false;
-    this.stage.camera.fov = 64; this.stage.camera.updateProjectionMatrix();
-    // the interior is modelled in metres, the tower at 1:10: AO reach and exposure follow the scene
-    this.stage.renderer.toneMappingExposure = 0.8; this.stage.gtao?.updateGtaoMaterial({ radius: 0.6 }); if (this.stage.bloom) this.stage.bloom.threshold = 2.4;
+    await st.fly([f.x * 0.6, fy + 0.5, f.z + 0.9], [f.x, fy + 0.08, f.z], 700);
+    let data;
+    try { [data] = await ready; } catch (err) { console.warn('estate: the walkthrough panoramas did not load', err); fade.classList.remove('is-on'); return; }
+    this.spots = data.spots; this.eye = data.eye;
+    if (!this.pano) this.pano = buildPano();
+    this.mode = 'walk'; st.scene = this.pano.scene; st.controls.enabled = false;
+    st.direct = true; st.renderer.toneMapping = THREE.NoToneMapping;
+    st.camera.position.set(0, 0, 0); st.camera.fov = 72; st.camera.updateProjectionMatrix();
     this.root.classList.add('is-walk');
-    const curve = new THREE.CatmullRomCurve3(PATH.map(p => new THREE.Vector3(...p)), true, 'centripetal');
-    const look = new THREE.CatmullRomCurve3(LOOK.map(p => new THREE.Vector3(...p)), true, 'centripetal');
-    this.walk = { curve, look, t: 0, paused: this.stage.paused, yaw: 0, pitch: 0, room: '' };
-    this.walkStep(0, true);
+    this.walk = { id: null, yaw: 0, pitch: -0.1, spin: 0, idle: 0, drag: false, busy: false, paused: st.paused };
+    await this.goSpot('living', true);
     fade.classList.remove('is-on');
-    this.render();
   }
-  walkStep(dt, force) {
+  // step to another viewpoint: face it, lean in while its panorama fades up, settle
+  async goSpot(id, cut = false) {
+    const w = this.walk, s = this.spots?.find(x => x.id === id);
+    if (!w || !s || w.busy || w.id === id) return;
+    w.busy = true;
+    let tex;
+    try { tex = await loadPano(id); } catch (err) { console.warn(`estate: ${id}.jpg did not load`, err); w.busy = false; return; }
+    if (this.walk !== w) return;
+    const { base, top } = this.pano, cam = this.stage.camera;
+    const from = this.spots.find(x => x.id === w.id);
+    if (cut || !from) { base.material.map = tex; base.material.needsUpdate = true; w.yaw = s.yaw; }
+    else {
+      const y0 = w.yaw, dy = wrapAngle(Math.atan2(s.pos[0] - from.pos[0], s.pos[1] - from.pos[1]) - y0), p0 = w.pitch;
+      await this.stage.tween(reduce ? 0 : 520, k => { w.yaw = y0 + dy * k; w.pitch = p0 + (-0.12 - p0) * k; });
+      top.material.map = tex; top.material.needsUpdate = true; top.material.opacity = 0; top.visible = true;
+      await this.stage.tween(reduce ? 0 : 850, k => { top.material.opacity = k; cam.fov = 72 - 16 * Math.sin(Math.PI * k); cam.updateProjectionMatrix(); });
+      base.material.map = tex; base.material.needsUpdate = true; top.visible = false; top.material.opacity = 0;
+      cam.fov = 72; cam.updateProjectionMatrix();
+    }
+    w.id = id; w.idle = 0; w.busy = false;
+    this.render();
+    // the rooms it links to load in the background, so the next step is instant
+    for (const [next] of LINKS[id] || []) loadPano(next).catch(() => {});
+  }
+  walkStep(dt) {
     const w = this.walk; if (!w || this.mode !== 'walk') return false;
-    if (!w.paused && !reduce) w.t = (w.t + dt / 34) % 1;
-    if (!w.drag) { w.yaw *= 0.95; w.pitch *= 0.95; }
-    const cam = this.stage.camera, p = w.curve.getPointAt(w.t), l = w.look.getPointAt((w.t + 0.015) % 1);
-    cam.position.copy(p);
-    const dir = l.clone().sub(p); const len = dir.length();
-    dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), w.yaw); dir.y += w.pitch * len;
-    cam.lookAt(p.clone().add(dir));
-    let room = ROOMS[0][1]; for (const [t, name] of ROOMS) if (w.t >= t) room = name;
-    if (room !== w.room) { w.room = room; const r = this.root.querySelector('[data-est-room]'); if (r) r.textContent = room; }
-    const bar = this.root.querySelector('.est__progress i'); if (bar) bar.style.transform = `scaleX(${w.t})`;
-    return !w.paused || Math.abs(w.yaw) > 0.001 || force;
+    let moving = w.drag || Math.abs(w.spin) > 0.0002;
+    if (!w.drag) { w.yaw += w.spin; w.spin *= 0.92; }
+    // left alone for a moment, the view turns slowly around the room
+    if (!w.drag && !w.busy && !w.paused && !reduce) { w.idle += dt; if (w.idle > 3) { w.yaw += dt * 0.045; moving = true; } }
+    const cp = Math.cos(w.pitch);
+    this.stage.camera.lookAt(-Math.cos(w.yaw) * cp, Math.sin(w.pitch), -Math.sin(w.yaw) * cp);
+    return moving;
   }
   async leaveWalk() {
-    const fade = this.root.querySelector('.est__fade');
+    const st = this.stage, fade = this.root.querySelector('.est__fade');
     fade.classList.add('is-on'); await new Promise(r => setTimeout(r, reduce ? 0 : 380));
     this.walk = null; this.mode = 'floor';
-    this.stage.scene = this.towerScene; this.stage.controls.enabled = true;
-    this.stage.camera.fov = 30; this.stage.camera.updateProjectionMatrix();
-    this.stage.renderer.toneMappingExposure = 0.55; this.stage.gtao?.updateGtaoMaterial({ radius: 0.12 }); if (this.stage.bloom) this.stage.bloom.threshold = 0.92;
+    st.scene = this.towerScene; st.controls.enabled = true;
+    st.direct = false; st.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    st.camera.fov = 30; st.camera.updateProjectionMatrix();
     this.root.classList.remove('is-walk');
-    const pose = this.floorPose(this.floor); this.stage.camera.position.set(...pose.pos); this.stage.controls.target.set(...pose.target); this.stage.controls.update();
+    const pose = this.floorPose(this.floor); st.camera.position.set(...pose.pos); st.controls.target.set(...pose.target); st.controls.update();
     fade.classList.remove('is-on');
-    this.render(); this.stage.wake();
+    this.render(); st.wake();
   }
   // ---------- the interface around the canvas
   ui() {
@@ -580,6 +529,7 @@ class Estate {
       if (b.dataset.floor) this.openFloor(+b.dataset.floor);
       else if (b.dataset.flat) this.pickFlat(b.dataset.flat);
       else if (b.hasAttribute('data-est-walk')) this.enterWalk();
+      else if (b.dataset.spot) this.goSpot(b.dataset.spot);
       else if (b.hasAttribute('data-est-back')) { if (this.mode === 'walk') this.leaveWalk(); else if (this.flat) { this.flat = null; this.openFloor(this.floor); } else this.closeFloor(); }
       else if (b.hasAttribute('data-est-step')) { const n = Math.max(0, Math.min(FLOORS - 1, (this.floor ?? 7) + +b.dataset.estStep)); this.openFloor(n); }
     });
@@ -618,9 +568,10 @@ class Estate {
     } else {
       const f = this.flat, n = this.floor + 1;
       crumb = `Flat ${n}${f.id} · Walkthrough`;
-      title = `<span data-est-room>${this.walk?.room || ROOMS[0][1]}</span>`;
-      body = `<div class="est__progress" aria-hidden="true"><i></i></div><p>Drag to look around.</p>`;
-      actions = `<button type="button" class="btn btn--secondary btn--sm" data-est-back>Back to floor ${pad(n)}</button>`;
+      const here = this.spots?.find(x => x.id === this.walk?.id);
+      title = `<span data-est-room>${here?.label || 'Living room'}</span>`;
+      body = `<p>Drag to look around. Tap a ring on the floor, or a room below, to walk there.</p>`;
+      actions = `<div class="est__rooms">${(this.spots || []).map(x => `<button type="button" class="est__room" data-spot="${x.id}" aria-pressed="${x.id === here?.id}">${SHORT[x.id] || x.id}</button>`).join('')}</div><button type="button" class="btn btn--secondary btn--sm" data-est-back>Back to floor ${pad(n)}</button>`;
     }
     card.innerHTML = `<p class="est__crumb">${crumb}</p><p class="est__title">${title}</p>${body}<div class="est__actions">${actions}</div>`;
     // the flat pins on the open floor
@@ -632,13 +583,36 @@ class Estate {
       b.innerHTML = `<b>${this.floor + 1}${f.id}</b><span>${f.beds} bed · ${f.area} m²</span>`;
       this.pins.appendChild(b);
     }
-    const label = this.mode === 'walk' ? `A walkthrough of flat ${this.floor + 1}${this.flat.id}` : this.mode === 'floor' ? `Floor ${this.floor + 1} of the tower opened, with its four flats` : 'A twelve-floor residential tower turning slowly in the afternoon sun';
+    // the hotspots on the floor of the room the walk stands in
+    if (this.mode === 'walk' && this.walk?.id) for (const [to] of LINKS[this.walk.id] || []) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'est__hot'; b.dataset.spot = to;
+      b.innerHTML = `<span>${SHORT[to] || to}</span><i aria-hidden="true"></i>`;
+      b.setAttribute('aria-label', `Walk to the ${(SHORT[to] || to).toLowerCase()}`);
+      this.pins.appendChild(b);
+    }
+    const label = this.mode === 'walk' ? `A 360-degree walkthrough of flat ${this.floor + 1}${this.flat.id}, in daylight` : this.mode === 'floor' ? `Floor ${this.floor + 1} of the tower opened, with its four flats` : 'A twelve-floor residential tower turning slowly in the afternoon sun';
     this.stage.el.setAttribute('aria-label', label);
     this.placePins(); this.stage.wake();
   }
   placePins() {
-    if (this.mode !== 'floor' || !this.pins) return;
+    if (!this.pins) return;
     const rect = this.stage.el.getBoundingClientRect(), v = new THREE.Vector3();
+    if (this.mode === 'walk') {
+      const here = this.spots?.find(x => x.id === this.walk?.id); if (!here) return;
+      const links = LINKS[here.id] || [], fwd = new THREE.Vector3(); this.stage.camera.getWorldDirection(fwd);
+      this.pins.querySelectorAll('[data-spot]').forEach(b => {
+        const link = links.find(l => l[0] === b.dataset.spot), to = this.spots.find(x => x.id === b.dataset.spot);
+        const [tx, ty] = link?.[1] || to.pos;
+        v.copy(fromBlender(tx - here.pos[0], ty - here.pos[1], 0.04 - here.pos[2])).normalize();
+        const front = v.dot(fwd) > 0.1; v.multiplyScalar(10).project(this.stage.camera);
+        const on = front && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+        b.hidden = !on;
+        if (on) b.style.transform = `translate(${((v.x + 1) / 2) * rect.width}px, ${((1 - v.y) / 2) * rect.height}px) translate(-50%, -100%)`;
+      });
+      return;
+    }
+    if (this.mode !== 'floor') return;
     this.pins.querySelectorAll('[data-flat]').forEach(b => {
       const f = FLATS.find(x => x.id === b.dataset.flat);
       v.set(f.x, floorY(this.floor) + 0.12, f.z).project(this.stage.camera);
@@ -653,15 +627,20 @@ class Estate {
       const r = cv.getBoundingClientRect(); p.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(p, this.stage.camera); return ray.intersectObjects(list, false)[0];
     };
-    cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; if (this.walk) { this.walk.drag = true; cv.setPointerCapture(e.pointerId); } });
+    cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; if (this.walk) { Object.assign(this.walk, { drag: true, spin: 0, idle: 0 }); cv.setPointerCapture(e.pointerId); this.stage.wake(); } });
     cv.addEventListener('pointermove', e => {
-      if (this.walk && this.walk.drag && down) { this.walk.yaw -= e.movementX * 0.004; this.walk.pitch = Math.max(-0.4, Math.min(0.4, this.walk.pitch - e.movementY * 0.003)); this.stage.wake(); return; }
+      // grab the room and turn it: the drag rate follows the field of view, so the picture moves with the pointer
+      if (this.walk && this.walk.drag && down) {
+        const k = THREE.MathUtils.degToRad(this.stage.camera.fov) / (cv.clientHeight || 600), w = this.walk;
+        w.spin = -e.movementX * k; w.yaw += w.spin; w.pitch = Math.max(-1.1, Math.min(1.1, w.pitch + e.movementY * k)); w.idle = 0;
+        this.stage.wake(); return;
+      }
       if (this.stage.uiOver) return; // over the floating floor rail: its own chips light the floor
       if (this.mode === 'tower') { const h = hit(e, this.glasses); this.hoverFloor(h ? h.object.userData.floor : null); cv.style.cursor = h ? 'pointer' : ''; }
       else if (this.mode === 'floor') { const h = hit(e, this.floors[this.floor].userData.zones); cv.style.cursor = h ? 'pointer' : ''; }
     });
     cv.addEventListener('pointerup', e => {
-      if (this.walk) { this.walk.drag = false; down = null; return; }
+      if (this.walk) { this.walk.drag = false; down = null; this.stage.wake(); return; }
       if (this.stage.uiOver) { down = null; return; } // a click on the floating rail, not on the tower behind it
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) { down = null; return; }
       down = null;

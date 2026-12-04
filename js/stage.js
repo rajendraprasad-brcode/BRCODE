@@ -144,8 +144,9 @@ export class Stage {
     if (bloom) c.addPass(this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), bloom.strength ?? 0.4, bloom.radius ?? 0.5, bloom.threshold ?? 0.9));
     c.addPass(new OutputPass());
   }
+  // direct: draw straight to the screen, skipping AO, bloom and tone mapping (a finished render, as a panorama, is shown as it is)
   draw() {
-    if (!this.composer) { this.renderer.render(this.scene, this.camera); return; }
+    if (!this.composer || this.direct) { this.renderer.render(this.scene, this.camera); return; }
     this.renderPass.scene = this.scene; this.renderPass.camera = this.camera;
     if (this.gtao) { this.gtao.scene = this.scene; this.gtao.camera = this.camera; }
     this.composer.render();

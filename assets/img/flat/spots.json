@@ -1,0 +1,55 @@
+{
+ "eye": 1.6,
+ "spots": [
+  {
+   "id": "living",
+   "label": "Living room \u00b7 5.4 \u00d7 4.2 m",
+   "pos": [
+    -2.9,
+    -3.1,
+    1.6
+   ],
+   "yaw": 0.588
+  },
+  {
+   "id": "dining",
+   "label": "Dining \u00b7 seats six",
+   "pos": [
+    0.9,
+    -0.5,
+    1.6
+   ],
+   "yaw": -2.606
+  },
+  {
+   "id": "kitchen",
+   "label": "Kitchen \u00b7 island and pantry",
+   "pos": [
+    -0.1,
+    0.25,
+    1.6
+   ],
+   "yaw": -0.434
+  },
+  {
+   "id": "bedroom",
+   "label": "Main bedroom \u00b7 3.0 \u00d7 7.5 m",
+   "pos": [
+    2.65,
+    -2.75,
+    1.6
+   ],
+   "yaw": 0.765
+  },
+  {
+   "id": "balcony",
+   "label": "Balcony \u00b7 south-facing",
+   "pos": [
+    1.9,
+    -4.75,
+    1.6
+   ],
+   "yaw": -2.976
+  }
+ ]
+}
