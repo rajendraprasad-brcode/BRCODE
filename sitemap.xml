@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://brcode.ai/</loc><lastmod>2026-12-04</lastmod><priority>1.0</priority></url>
-  <url><loc>https://brcode.ai/about</loc><lastmod>2026-12-04</lastmod><priority>0.8</priority></url>
+  <url><loc>https://brcode.ai/3d-configurator</loc><lastmod>2026-12-04</lastmod><priority>0.9</priority></url>
+  <url><loc>https://brcode.ai/3d-customizer</loc><lastmod>2026-12-04</lastmod><priority>0.9</priority></url>
+  <url><loc>https://brcode.ai/3d-product-designer</loc><lastmod>2026-12-04</lastmod><priority>0.9</priority></url>
+  <url><loc>https://brcode.ai/live-space-designer</loc><lastmod>2026-12-04</lastmod><priority>0.9</priority></url>
+  <url><loc>https://brcode.ai/3d-visualizer</loc><lastmod>2026-12-04</lastmod><priority>0.9</priority></url>
+  <url><loc>https://brcode.ai/ar-virtual-try-on</loc><lastmod>2026-12-04</lastmod><priority>0.9</priority></url>
+  <url><loc>https://brcode.ai/about</loc><lastmod>2026-12-04</lastmod><priority>0.6</priority></url>
   <url><loc>https://brcode.ai/privacy</loc><lastmod>2026-12-04</lastmod><priority>0.3</priority></url>
   <url><loc>https://brcode.ai/terms</loc><lastmod>2026-12-04</lastmod><priority>0.3</priority></url>
 </urlset>

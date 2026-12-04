@@ -757,3 +757,43 @@ html.is-demo-open { overflow: hidden; }
 .is-demo-press { animation: demo-press .7s ease; }
 @keyframes demo-press { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--p-accent) 70%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
 @media (prefers-reduced-motion: reduce) { .is-demo-press { animation: none; } }
+
+/* ---------- the tool landing pages (3d-configurator.html and its siblings): one search intent each, built on the about
+   page's intro, then a plain answer, the steps, what you get, who it is for, questions, and the related tools */
+.seo-crumbs { display: flex; gap: 10px; align-items: center; margin-bottom: clamp(24px, 4vw, 40px); font-size: .875rem; color: var(--p-muted); }
+.seo-crumbs a { color: var(--p-muted); text-decoration: none; } .seo-crumbs a:hover { color: var(--p-ink); }
+.seo-crumbs [aria-current] { color: var(--p-ink); }
+.seo-hero h1 { max-width: 18ch; }
+.seo-hero .about-facts > div { grid-template-columns: minmax(8.5rem, auto) 1fr; }
+.seo-hero .about-facts dt { font-size: clamp(1.5rem, 2.2vw, 2rem); white-space: nowrap; }
+main > section.seo-sec { height: auto; min-height: auto; overflow: visible; padding-block: clamp(56px, 7vw, 104px); border-top: 1px solid color-mix(in oklab, var(--p-ink) 10%, transparent); }
+.seo-sec h2 { font-size: clamp(1.9rem, 3.4vw, 3rem); line-height: 1.08; margin: 0 0 clamp(20px, 3vw, 32px); max-width: 22ch; }
+main > section.seo-sec > .wrap.seo-what { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.seo-what .t-lead { color: var(--p-muted); max-width: 60ch; }
+.seo-what__img { margin: 0; border-radius: var(--r-lg, 20px); overflow: hidden; aspect-ratio: 1105 / 900; background: var(--p-surface); }
+.seo-what__img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s ease; }
+.seo-what__img:hover img { transform: scale(1.025); }
+.seo-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 24px); }
+.seo-steps li { padding: clamp(20px, 2.4vw, 32px); border-radius: var(--r-lg, 20px); background: var(--p-surface); border: 1px solid color-mix(in oklab, var(--p-ink) 8%, transparent); }
+.seo-steps__n { font: 500 .8125rem/1 var(--font-mono); color: var(--p-accent); }
+.seo-steps h3 { margin: 14px 0 8px; font-size: 1.35rem; } .seo-steps p { margin: 0; color: var(--p-muted); }
+main > section.seo-sec > .wrap.seo-two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 80px); }
+.seo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.seo-list li { padding: 14px 0 14px 28px; border-bottom: 1px solid color-mix(in oklab, var(--p-ink) 10%, transparent); position: relative; }
+.seo-list li::before { content: ""; position: absolute; left: 0; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--p-accent); }
+.seo-list--tags { display: flex; flex-wrap: wrap; gap: 10px; }
+.seo-list--tags li { padding: 10px 16px; border: 1px solid color-mix(in oklab, var(--p-ink) 16%, transparent); border-radius: 999px; }
+.seo-list--tags li::before { display: none; }
+.seo-faq { max-width: 880px; }
+.seo-related { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 24px); }
+.seo-related__card { display: grid; gap: 8px; padding: clamp(20px, 2.4vw, 28px); border-radius: var(--r-lg, 20px); background: var(--p-surface); color: var(--p-muted); text-decoration: none;
+  border: 1px solid color-mix(in oklab, var(--p-ink) 8%, transparent); transition: transform .3s ease, border-color .3s ease; }
+.seo-related__card .t-card { color: var(--p-ink); }
+.seo-related__card:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--p-accent) 50%, transparent); }
+@media (max-width: 900px) {
+  main > section.seo-sec > .wrap:is(.seo-what, .seo-two) { grid-template-columns: 1fr; }
+  .seo-steps, .seo-related { grid-template-columns: 1fr; }
+}
+/* the home page's "About the …" links to each tool's own page */
+.seo-more { display: inline-block; margin-left: 4px; color: var(--p-accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; white-space: nowrap; }
+.seo-more:hover { color: var(--p-ink); }

@@ -1,0 +1,17 @@
+# BR Code.ai
+
+> BR Code.ai is an AI-powered 3D visual commerce platform. Businesses install a plugin or app, connect the product details they already have, and publish realistic 3D configurators, 3D customizers, 3D product designers, a live space designer, a 3D visualizer, AR view and virtual try-on on their own website, with no waiting time for 3D modelling.
+
+Industries: real estate, architecture and interiors, furniture, modular kitchens and wardrobes, building materials. AR and virtual try-on serve apparel, accessories, jewellery and eyewear.
+
+## Tools
+- [3D configurator](https://brcode.ai/3d-configurator): buyers build a product option by option on a realistic 3D model, with live price and product code.
+- [3D customizer](https://brcode.ai/3d-customizer): shoppers personalise every part of a product with its own fabric, colour and finish.
+- [3D product designer](https://brcode.ai/3d-product-designer): building materials and made-to-order products designed in 3D and priced live.
+- [Live space designer](https://brcode.ai/live-space-designer): towers, floors and furnished flats in 3D with daylight walkthroughs, for real estate, architecture and interiors.
+- [3D visualizer](https://brcode.ai/3d-visualizer): AI-generated interactive 3D and AR from existing product data.
+- [AR and virtual try-on](https://brcode.ai/ar-virtual-try-on): jewellery, eyewear, apparel and accessories on the shopper's camera; furniture at true size in their room. No app needed.
+
+## Company
+- [Home](https://brcode.ai/): live demos of every tool.
+- [About us](https://brcode.ai/about): three founders with 10+ years each in IT and AI.
