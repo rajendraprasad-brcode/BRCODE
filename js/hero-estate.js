@@ -4,7 +4,7 @@
 // floor cloned twelve times, the podium, the crown and two street trees, in an afternoon daylight. Until it has
 // loaded, or if it fails, the boxes drawn below stand in for it. The glass and the lit rooms stay drawn here:
 // they are what the buyer hovers and clicks.
-import { THREE, Stage, reduce, easeOut, easeInOut, rbox, at, hasWebGL, duskSky, ui3d } from './stage.js';
+import { THREE, Stage, reduce, easeOut, easeInOut, rbox, at, hasWebGL, duskSky, ui3d, onFirstUse, liveAll } from './stage.js';
 import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from './vendor/addons/loaders/DRACOLoader.js';
 
@@ -351,6 +351,24 @@ class Estate {
 
     this.ui();
     this.pointer();
+    // until the visitor starts using the tower, the page plays the turn rendered offline in Blender
+    // (assets/video/tower-turn.mp4): the scene is built but held, so the visitor's GPU draws nothing
+    this.video = el.querySelector('.viewer__video');
+    if (this.video && !liveAll) st.hold();
+    onFirstUse(root, () => this.goLive(), { dwell: 600 });
+    st.afterRender = () => this.placePins();
+    st.updaters.add((dt, now) => this.life(dt, now));
+    st.updaters.add((dt) => this.walkStep(dt));
+    st.onPause = p => { if (this.walk) this.walk.paused = p; if (this.video) p ? this.video.pause() : this.video.play().catch(() => {}); };
+    st.addPause('the tower tour');
+    st.resize();
+    this.intro();
+  }
+  goLive() {
+    const st = this.stage, root = this.root;
+    if (this.live) return; this.live = true;
+    st.release();
+    if (this.video) setTimeout(() => this.video.pause(), 600);
     // the tower's controls float beside it on the same uikit panel as the wardrobe and kitchen planners:
     // the floors, then whatever the card offers now (open a floor, step up or down, walk a flat, go back)
     ui3d(st, root, {
@@ -362,13 +380,6 @@ class Estate {
           text: b => b.getAttribute('aria-label') || b.textContent },
       ],
     });
-    st.afterRender = () => this.placePins();
-    st.updaters.add((dt, now) => this.life(dt, now));
-    st.updaters.add((dt) => this.walkStep(dt));
-    st.onPause = p => { if (this.walk) this.walk.paused = p; };
-    st.addPause('the tower tour');
-    st.resize();
-    this.intro();
   }
   // the camera distance that keeps the whole tower in the frame at this aspect
   towerDistance() { const a = (this.stage.camera.aspect || 2) * (this.stage.freeFrac ?? 1); return 9.4 * Math.max(1, 1.25 / a); }
@@ -380,7 +391,7 @@ class Estate {
   }
   // the entrance: the floors rise one after another while the camera settles
   intro() {
-    if (reduce) return;
+    if (reduce || this.stage.held) return;
     const n = FLOORS, each = 0.34;
     this.floors.forEach(f => { f.scale.y = 0.001; f.visible = false; });
     const cam = this.stage.camera, end = cam.position.clone(), start = end.clone().multiplyScalar(1.25).add(new THREE.Vector3(0, -1.2, 0));
@@ -526,6 +537,7 @@ class Estate {
     }
     r.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || !r.contains(b)) return;
+      this.goLive();
       if (b.dataset.floor) this.openFloor(+b.dataset.floor);
       else if (b.dataset.flat) this.pickFlat(b.dataset.flat);
       else if (b.hasAttribute('data-est-walk')) this.enterWalk();
@@ -654,6 +666,12 @@ class Estate {
 function init() {
   const root = document.querySelector('[data-estate]'); if (!root) return;
   if (!hasWebGL()) { root.classList.add('is-fallback'); return; }
-  try { new Estate(root); } catch (err) { console.error('estate', err); root.classList.add('is-fallback'); }
+  const video = root.querySelector('.viewer__video');
+  if (video && reduce) { video.removeAttribute('autoplay'); video.pause(); }
+  // the scene is built once the page has settled (or at once when the visitor reaches for it), never in the load
+  let built = false;
+  const build = (used) => { if (built) return; built = true; try { const e = new Estate(root); if (used === true) e.goLive(); } catch (err) { console.error('estate', err); root.classList.add('is-fallback'); } };
+  if (liveAll) build();
+  else { onFirstUse(root, () => build(true), { dwell: 0 }); (window.requestIdleCallback || (f => setTimeout(f, 1500)))(build, { timeout: 4000 }); }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

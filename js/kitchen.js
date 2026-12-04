@@ -1,6 +1,6 @@
 // BR Code.ai product designer: a modular kitchen in 3D. The buyer picks a layout, adds base, drawer, sink, hob,
 // oven and fridge modules to the back run, clicks a module to move or remove it, and sets fronts, worktop and handles.
-import { THREE, Stage, reduce, rbox, at, woodTexture, setPressed, hasWebGL, ui3d } from './stage.js';
+import { THREE, Stage, reduce, rbox, at, woodTexture, setPressed, hasWebGL, ui3d, onFirstUse } from './stage.js';
 
 const DEPTH = 0.6, BASE_H = 0.72, KICK = 0.1, TOP = 0.04, TALL_H = 2.2, WALL_Y = 1.45, WALL_H = 0.72, MAX_RUN = 5.4, BACK_Z = -1.5;
 const MODS = {
@@ -243,6 +243,6 @@ class Kitchen {
 function init() {
   const root = document.querySelector('[data-kitchen]'); if (!root) return;
   if (!hasWebGL()) { root.classList.add('is-fallback'); return; }
-  try { new Kitchen(root); } catch (err) { console.error('kitchen', err); root.classList.add('is-fallback'); }
+  onFirstUse(root, () => { try { new Kitchen(root); } catch (err) { console.error('kitchen', err); root.classList.add('is-fallback'); } });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -117,7 +117,7 @@
       <div class="hero__stage hero__stage--live">
         <div class="est" data-estate data-live data-mode="tower">
           <div class="viewer viewer--est" data-viewer="estate" role="img" aria-label="A twelve-floor residential tower turning slowly in the afternoon sun">
-            <img class="viewer__poster" src="assets/img/tower-poster.jpg" alt="" aria-hidden="true">
+            <video class="viewer__poster viewer__video" src="assets/video/tower-turn.mp4" poster="assets/img/tower-poster.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
           </div>
           <div class="est__pins" data-est-pins></div>
           <nav class="est__rail" aria-label="Floors of the sample tower"><p class="est__rail-h">Floor</p><div class="est__floors" data-est-floors></div></nav>
@@ -233,7 +233,7 @@
           </div>
         </div>
         <div class="app__pane app__pane--open">
-          <div class="viewer viewer--app" data-viewer="customizer" role="img" aria-label="An ergonomic office chair: seat in navy weave, back and headrest in graphite grey mesh, with a grey nylon base; drag to turn it, click a part to choose it"></div>
+          <div class="viewer viewer--app" data-viewer="customizer" role="img" aria-label="An ergonomic office chair: seat in navy weave, back and headrest in graphite grey mesh, with a grey nylon base; drag to turn it, click a part to choose it"><img class="viewer__poster" src="assets/img/customizer-poster.jpg" alt="" aria-hidden="true"></div>
         </div>
       </div>
     </div>
@@ -250,7 +250,7 @@
       </div>
       <div class="ui app app--flip fill" data-railing data-live aria-label="The BR Code.ai product designer: the live 3D glass railing on the left, the glass and handrail on the right">
         <div class="app__pane app__pane--open">
-          <div class="viewer viewer--app" data-viewer="railing" role="img" aria-label="A frameless glass balustrade of four panes on an oak deck at sunset; drag to turn it"></div>
+          <div class="viewer viewer--app" data-viewer="railing" role="img" aria-label="A frameless glass balustrade of four panes on an oak deck at sunset; drag to turn it"><img class="viewer__poster" src="assets/img/railing-poster.jpg" alt="" aria-hidden="true"></div>
         </div>
         <div class="app__pane app__pane--list">
           <div class="cfg cfg--dense">
@@ -499,6 +499,7 @@
 <script type="module" src="js/lux.js"></script>
 <script type="module" src="js/customizer.js"></script>
 <script type="module" src="js/railing.js"></script>
+<script type="module" src="js/showcase.js"></script>
 <script type="module" src="js/luxe.js"></script>
 </body>
 </html>

@@ -165,6 +165,9 @@ export class Stage {
     return this.tween(ms, k => { this.camera.position.lerpVectors(p0, p1, k); this.controls.target.lerpVectors(t0, t1, k); });
   }
   wake() { this.dirty = true; this.loop(); }
+  // held: the scene is built but nothing is drawn (the GPU idles) while the page shows its pre-rendered stand-in
+  hold() { this.held = true; this.el.classList.add('is-held'); }
+  release() { if (!this.held) return; this.held = false; this.el.classList.remove('is-held'); this.wake(); }
   resize() {
     const r = this.el.getBoundingClientRect(); if (!r.width || !r.height) return;
     this.renderer.setSize(r.width, r.height, false);
@@ -185,10 +188,10 @@ export class Stage {
     return b;
   }
   loop() {
-    if (this.failed || this.raf || !this.visible) return;
+    if (this.failed || this.raf || !this.visible || this.held) return;
     const tick = () => {
       this.raf = 0;
-      if (!this.visible || this.failed) return;
+      if (!this.visible || this.failed || this.held) return;
       const now = performance.now(), dt = Math.min(this.clock.getDelta(), 0.2);
       let busy = false;
       for (const tw of this.tweens) {
@@ -212,8 +215,28 @@ export class Stage {
 
 // the floating 3D option panel (js/ui3d.js, built from src/ui3d.js on pmndrs uikit): loaded on a desktop only.
 // A phone or a touch tablet keeps the HTML controls, which fit a finger and a small screen better.
+// Pre-rendered first: every viewer starts as a still or a video rendered offline in Blender, and its WebGL scene
+// runs only once the visitor starts using it: a press or a tap, keyboard focus inside it, or the pointer resting on
+// it for a moment. Scrolling past costs the visitor's GPU nothing. ?live starts every viewer at once (posters, checks).
+export const liveAll = new URLSearchParams(location.search).has('live');
+export function onFirstUse(root, start, { dwell = 450 } = {}) {
+  let done = false, timer = 0;
+  const go = () => { if (done) return; done = true; clearTimeout(timer); off(); start(); };
+  const rest = e => { if ((e.movementX || e.movementY) && !timer) timer = setTimeout(go, dwell); };
+  const leave = () => { clearTimeout(timer); timer = 0; };
+  const now = ['pointerdown', 'focusin', 'keydown', 'touchstart'];
+  const off = () => {
+    now.forEach(t => root.removeEventListener(t, go, true));
+    root.removeEventListener('pointermove', rest); root.removeEventListener('pointerleave', leave);
+  };
+  if (liveAll) { go(); return; }
+  now.forEach(t => root.addEventListener(t, go, { capture: true, passive: true }));
+  root.addEventListener('pointermove', rest, { passive: true }); root.addEventListener('pointerleave', leave);
+}
+
 export function ui3d(stage, root, opts) {
-  if (lite || stage.failed) return;
+  // ?poster: the stills are shot under the page's own HTML options, so the 3D panel stays out of them
+  if (lite || stage.failed || location.search.includes('poster')) return;
   import('./ui3d.js').then(m => { if (!stage.failed) stage.ui3d = m.mountUI3D(stage, root, opts); })
     .catch(err => console.warn('ui3d: the 3D panel did not load; the HTML controls stay', err));
 }

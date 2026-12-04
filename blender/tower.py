@@ -533,10 +533,32 @@ if render_to:
     scene.render.film_transparent = False
     rb = skill('blender-rendering', 'render_batch')
     base = os.path.splitext(render_to)[0]
-    res = rb.run(engine='CYCLES', preset='preview', res=(int(os.environ.get('BR_W', 1600)), int(os.environ.get('BR_H', 900))),
-                 percent=100, samples=int(os.environ.get('BR_SAMPLES', 96)), out=base + '_####', format='PNG',
-                 frames=str(scene.frame_current), device='GPU')
-    report.append(f'render {res}')
+    turn = int(os.environ.get('BR_TURN', 0))
+    if turn:
+        # the page's idle hero: one seamless turn round the tower, rendered here once and played as a video, so the
+        # visitor's GPU does nothing until they start using the tower. The camera orbits clockwise seen from above,
+        # as the page's orbit turns; frame turn+1 would equal frame 1.
+        off = cam.location - tgt
+        for f in range(1, turn + 1):                     # a key on every frame: the orbit is exact and loops
+            q = Matrix.Rotation(-(f - 1) / turn * 2 * math.pi, 3, 'Z')
+            cam.location = tgt + q @ off
+            cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+            cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
+        scene.render.fps = int(os.environ.get('BR_FPS', 24)); scene.frame_start, scene.frame_end = 1, turn
+        rb.run(engine='CYCLES', preset='preview', res=(int(os.environ.get('BR_W', 960)), int(os.environ.get('BR_H', 540))),
+               percent=100, samples=int(os.environ.get('BR_SAMPLES', 24)), out=base + '_first_####', format='JPEG', frames='1', device='GPU')
+        r = scene.render; r.image_settings.media_type = 'VIDEO'; r.image_settings.file_format = 'FFMPEG'
+        r.ffmpeg.format = 'MPEG4'; r.ffmpeg.codec = 'H264'; r.ffmpeg.constant_rate_factor = os.environ.get('BR_CRF', 'MEDIUM')
+        r.ffmpeg.ffmpeg_preset = 'BEST'; r.ffmpeg.gopsize = 24; r.ffmpeg.audio_codec = 'NONE'
+        scene.frame_start, scene.frame_end = int(os.environ.get('BR_F0', 1)), int(os.environ.get('BR_F1', turn))
+        r.filepath = base + '_'
+        import time; t = time.time(); bpy.ops.render.render(animation=True)
+        report.append(f'turn {scene.frame_end - scene.frame_start + 1} frames in {time.time() - t:.0f} s')
+    else:
+        res = rb.run(engine='CYCLES', preset='preview', res=(int(os.environ.get('BR_W', 1600)), int(os.environ.get('BR_H', 900))),
+                     percent=100, samples=int(os.environ.get('BR_SAMPLES', 96)), out=base + '_####', format='PNG',
+                     frames=str(scene.frame_current), device='GPU')
+        report.append(f'render {res}')
     if os.environ.get('BR_BLEND'):
         bpy.ops.wm.save_as_mainfile(filepath=os.environ['BR_BLEND'])
 

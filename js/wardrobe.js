@@ -1,6 +1,6 @@
 // BR Code.ai configurator: a fitted wardrobe in 3D. The buyer sets the bays, the door style, the finish and the
 // handles, opens the doors and chooses what goes inside each bay; every change rebuilds the model in place.
-import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, setPressed, hasWebGL, ui3d } from './stage.js';
+import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, setPressed, hasWebGL, ui3d, onFirstUse } from './stage.js';
 
 const BAY = 0.6, HGT = 2.3, DEP = 0.6, PLINTH = 0.08, T = 0.019;
 const FINISH = {
@@ -235,6 +235,6 @@ class Wardrobe {
 function init() {
   const root = document.querySelector('[data-wardrobe]'); if (!root) return;
   if (!hasWebGL()) { root.classList.add('is-fallback'); return; }
-  try { new Wardrobe(root); } catch (err) { console.error('wardrobe', err); root.classList.add('is-fallback'); }
+  onFirstUse(root, () => { try { new Wardrobe(root); } catch (err) { console.error('wardrobe', err); root.classList.add('is-fallback'); } });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

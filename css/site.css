@@ -10,6 +10,9 @@
 .viewer:active { cursor: grabbing; }
 .viewer__canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; z-index: 1; }
 .viewer__poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 0; }
+/* a held viewer (built, not yet used) shows its pre-rendered still or video; the live canvas fades in on first use */
+.viewer > .viewer__canvas { transition: opacity .5s ease; }
+.viewer.is-held > .viewer__canvas { opacity: 0; visibility: hidden; }
 /* the still poster always sits under the canvas; the canvas carries the stage's own ground, so it covers the poster
    while it draws and the poster shows the moment the canvas is gone (no WebGL, a rejected shader) */
 .hero__stage--live .viewer.has-frame > .viewer__canvas { background: radial-gradient(48% 62% at 50% 64%, color-mix(in oklab, var(--p-accent) 16%, var(--p-bg)), var(--p-bg) 70%); }
@@ -742,3 +745,14 @@ html.is-demo-open { overflow: hidden; }
   .demo-dialog { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; padding: var(--s-6) var(--s-5); }
   .demo-dialog__head { top: calc(-1 * var(--s-6)); margin-top: calc(-1 * var(--s-6)); padding-top: var(--s-6); }
 }
+
+/* the configurators' self-demo (js/showcase.js): a chip on the frame while it runs, a pulse on each option it presses */
+.app__pane--open { position: relative; }
+.demo-chip { position: absolute; left: 16px; top: 16px; z-index: 5; display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; border-radius: 999px;
+  background: rgb(20 18 16 / .78); border: 1px solid rgb(255 255 255 / .14); color: var(--ink); font: 500 12px/1 var(--font-text); pointer-events: none;
+  opacity: 0; transform: translateY(-4px); transition: opacity .35s ease, transform .35s ease; }
+.demo-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--p-accent); }
+.app.is-demo .demo-chip { opacity: 1; transform: none; }
+.is-demo-press { animation: demo-press .7s ease; }
+@keyframes demo-press { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--p-accent) 70%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) { .is-demo-press { animation: none; } }

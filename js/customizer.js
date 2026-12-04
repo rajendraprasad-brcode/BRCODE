@@ -2,7 +2,7 @@
 // Each product is split into segments (the sofa's body, seat cushions, back cushions and bolsters; the chair's
 // seat and back) and every segment takes its own fabric: pick a part in the panel or click it on the model, then
 // a fabric. The legs or base take a finish. Fabric is a sheen material over a woven texture, so it reads as cloth.
-import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, setPressed, hasWebGL, ui3d } from './stage.js';
+import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, setPressed, hasWebGL, ui3d, onFirstUse } from './stage.js';
 import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from './vendor/addons/loaders/DRACOLoader.js';
 
@@ -306,6 +306,6 @@ class Customizer {
 function init() {
   const root = document.querySelector('[data-customizer]'); if (!root) return;
   if (!hasWebGL()) { root.classList.add('is-fallback'); return; }
-  try { new Customizer(root); } catch (err) { console.error('customizer', err); root.classList.add('is-fallback'); }
+  onFirstUse(root, () => { try { new Customizer(root); } catch (err) { console.error('customizer', err); root.classList.add('is-fallback'); } });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

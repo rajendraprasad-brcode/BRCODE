@@ -2,7 +2,7 @@
 // refraction and the sky behind it), a metal shoe channel and a handrail on an oak deck. The glass and handrail
 // choices are made in js/lux.js (it sets data-glass and data-rail on the [data-railing] frame, the name and the price);
 // this module only draws them, and floats those same buttons in the scene on a uikit panel (js/ui3d.js).
-import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, hasWebGL, duskSky, ui3d } from './stage.js';
+import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, hasWebGL, duskSky, ui3d, onFirstUse } from './stage.js';
 
 const RUN = 4.2, H = 1.0, PANES = 4, GAP = 0.03, T = 0.015;
 const GLASS = {
@@ -89,6 +89,6 @@ class Railing {
 function init() {
   const panel = document.querySelector('[data-railing]'); if (!panel || !panel.querySelector('[data-viewer="railing"]')) return;
   if (!hasWebGL()) return; // the HTML options stay
-  try { new Railing(panel); } catch (err) { console.error('railing', err); }
+  onFirstUse(panel, () => { try { new Railing(panel); } catch (err) { console.error('railing', err); } });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
