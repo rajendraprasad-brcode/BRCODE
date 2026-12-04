@@ -9,9 +9,9 @@
 //   3. Account > General: the Public Key.
 // The inbox address lives only in the EmailJS template, never in this page.
 const EMAILJS = {
-  publicKey: '',
-  serviceId: '',
-  templateId: '',
+  publicKey: 'osjcwX2BNgfnED8Qi',      // Account > General (public by design)
+  serviceId: 'service_cxex27b',       // Gmail service "BR Code.ai demo requests"
+  templateId: 'template_agne4vp',     // template "Book a demo request", sent to the BR Code.ai inbox
 };
 
 const form = document.querySelector('#demo');
