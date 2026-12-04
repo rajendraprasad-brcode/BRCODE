@@ -1,6 +1,12 @@
 // BR Code.ai hero: a residential tower in 3D. The buyer picks a floor (the floors above lift away), picks a flat
 // on the opened floor plate, then walks through the flat's interior. Sample data: a 12-floor tower, 4 flats a floor.
-import { THREE, Stage, reduce, easeOut, easeInOut, rbox, at, woodTexture, hasWebGL, duskSky, windowsTexture, ui3d } from './stage.js';
+// The tower is the Blender model models/tower.glb (blender/tower.py, in metres, drawn here at 1:10): a typical
+// floor cloned twelve times, the podium, the crown and two street trees, in an afternoon daylight. Until it has
+// loaded, or if it fails, the boxes drawn below stand in for it. The glass and the lit rooms stay drawn here:
+// they are what the buyer hovers and clicks.
+import { THREE, Stage, reduce, easeOut, easeInOut, rbox, at, woodTexture, hasWebGL, duskSky, ui3d } from './stage.js';
+import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from './vendor/addons/loaders/DRACOLoader.js';
 
 const FLOORS = 12, FH = 0.32, W = 2.4, D = 1.6, PODIUM = 0.45, LIFT = 1.15;
 const FLATS = [
@@ -41,16 +47,16 @@ const stoneTex = canvasTex(512, 512, (x, w, h) => {
 const SITE = 40, PX = 2048, u2p = v => (v / SITE + 0.5) * PX;
 const siteTex = canvasTex(PX, PX, (x) => {
   const r = rng(21);
-  x.fillStyle = '#2b2a29'; x.fillRect(0, 0, PX, PX);
-  for (let i = 0; i < 9000; i++) { x.fillStyle = `rgba(255,255,255,${r() * 0.04})`; x.fillRect(r() * PX, r() * PX, 2, 2); }
+  x.fillStyle = '#55534f'; x.fillRect(0, 0, PX, PX);
+  for (let i = 0; i < 16000; i++) { x.fillStyle = r() > 0.5 ? `rgba(255,255,255,${r() * 0.05})` : `rgba(0,0,0,${r() * 0.07})`; x.fillRect(r() * PX, r() * PX, 2, 2); }
   const rect = (x0, z0, x1, z1, fill) => { x.fillStyle = fill; x.fillRect(u2p(x0), u2p(z0), u2p(x1) - u2p(x0), u2p(z1) - u2p(z0)); };
   // city blocks of pavement between the roads
-  for (const [a, b] of [[-20, -4.4], [-3.0, 3.0], [4.4, 20]]) for (const [c, d] of [[-20, -3.6], [-2.2, 2.6], [4.0, 20]]) rect(a, c, b, d, '#5d5852');
+  for (const [a, b] of [[-20, -4.4], [-3.0, 3.0], [4.4, 20]]) for (const [c, d] of [[-20, -3.6], [-2.2, 2.6], [4.0, 20]]) rect(a, c, b, d, '#9a9389');
   // lawns and planting round the tower plot
-  rect(-2.9, -2.1, 2.9, 2.5, '#6f685f');
-  for (const [a, c, b, d] of [[-2.8, 1.75, -1.35, 2.4], [1.35, 1.75, 2.8, 2.4], [-2.8, -2.0, -1.9, 1.6], [1.9, -2.0, 2.8, 1.6]]) rect(a, c, b, d, '#3d4a2f');
+  rect(-2.9, -2.1, 2.9, 2.5, '#b3aa9c');
+  for (const [a, c, b, d] of [[-2.8, 1.75, -1.35, 2.4], [1.35, 1.75, 2.8, 2.4], [-2.8, -2.0, -1.9, 1.6], [1.9, -2.0, 2.8, 1.6]]) rect(a, c, b, d, '#5b7536');
   // plaza paving joints
-  x.strokeStyle = 'rgba(30,26,22,.35)'; x.lineWidth = 1.5;
+  x.strokeStyle = 'rgba(60,52,44,.3)'; x.lineWidth = 1.5;
   for (let v = -2.9; v <= 2.9; v += 0.25) { x.beginPath(); x.moveTo(u2p(v), u2p(-2.1)); x.lineTo(u2p(v), u2p(2.5)); x.stroke(); }
   for (let v = -2.1; v <= 2.5; v += 0.25) { x.beginPath(); x.moveTo(u2p(-2.9), u2p(v)); x.lineTo(u2p(2.9), u2p(v)); x.stroke(); }
   // lane marks and crossings
@@ -58,10 +64,24 @@ const siteTex = canvasTex(PX, PX, (x) => {
   for (let v = -20; v < 20; v += 0.6) { x.fillRect(u2p(v), u2p(3.3) - 2, 18, 4); x.fillRect(u2p(-3.7) - 2, u2p(v), 4, 18); }
   for (let k = 0; k < 7; k++) x.fillRect(u2p(-3.0) + k * 14, u2p(2.65), 7, u2p(4.0) - u2p(2.65));
   // kerbs
-  x.fillStyle = '#9a948a';
+  x.fillStyle = '#c9c3b8';
   for (const z of [2.6, 4.0]) x.fillRect(0, u2p(z) - 3, PX, 6);
   for (const v of [-4.4, -3.0]) x.fillRect(u2p(v) - 3, 0, 6, PX);
 });
+
+// a daytime facade for the neighbouring towers: glass bands with the sky in them, light spandrels, mullions
+function facadeTex(cols, rows, seed) {
+  const r = rng(seed);
+  return canvasTex(cols * 16, rows * 16, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#9fb3c4'); g.addColorStop(1, '#5d6b77');
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let j = 0; j < rows; j++) {
+      x.fillStyle = '#cfcac1'; x.fillRect(0, j * 16 + 12, w, 4);
+      for (let i = 0; i < cols; i++) { x.fillStyle = `rgba(20,26,32,${0.05 + r() * 0.25})`; x.fillRect(i * 16 + 1, j * 16, 14, 12); }
+    }
+    x.fillStyle = 'rgba(40,44,48,.55)'; for (let i = 0; i <= cols; i++) x.fillRect(i * 16, 0, 1, h);
+  });
+}
 
 // ---------- materials
 const M = {
@@ -80,10 +100,10 @@ const M = {
   trunk: new THREE.MeshStandardMaterial({ color: '#3b2b1f', roughness: 0.9 }),
   site: new THREE.MeshStandardMaterial({ map: siteTex, roughness: 0.82, metalness: 0.0 }),
   pole: new THREE.MeshStandardMaterial({ color: '#2a2725', metalness: 0.7, roughness: 0.4 }),
-  lamp: new THREE.MeshStandardMaterial({ color: '#ffe2b8', emissive: '#ffd39a', emissiveIntensity: 7 }),
+  lamp: new THREE.MeshStandardMaterial({ color: '#f2efe8', emissive: '#ffd39a', emissiveIntensity: 0.15, roughness: 0.3 }),
 };
-// low-iron curtain glass: it mirrors the dusk sky and lets the lit rooms show through
-const glassMat = () => new THREE.MeshPhysicalMaterial({ color: '#2b3a45', metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.6, envMapIntensity: 1.35, emissive: '#ff6b1a', emissiveIntensity: 0 });
+// low-iron curtain glass: it mirrors the daylight sky and the city, and lets the rooms show through faintly
+const glassMat = () => new THREE.MeshPhysicalMaterial({ color: '#3d5566', metalness: 0.85, roughness: 0.04, transparent: true, opacity: 0.72, envMapIntensity: 1.2, emissive: '#ff6b1a', emissiveIntensity: 0 });
 
 // a broadleaf tree: a trunk and three lumpy crowns
 function tree(s = 1, seed = 1) {
@@ -98,14 +118,11 @@ function tree(s = 1, seed = 1) {
   }
   return g;
 }
-// a street lamp with a pool of light on the ground
-const poolTex = canvasTex(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,200,140,.55)'); g.addColorStop(1, 'rgba(255,200,140,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+// a street lamp, off in the daylight
 function streetLamp() {
   const g = new THREE.Group();
   g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.42, 6), M.pole), 0, 0.21, 0));
   g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), M.lamp), 0, 0.43, 0));
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  pool.rotation.x = -Math.PI / 2; pool.position.y = 0.004; g.add(pool);
   return g;
 }
 // a car: a lacquered body, a dark glass cabin, head and tail lights
@@ -122,14 +139,16 @@ function car(color) {
 // ---------- the tower
 function buildFloor(i) {
   const g = new THREE.Group(); g.position.y = floorY(i);
-  g.add(at(rbox(W + 0.1, 0.035, D + 0.1, 0.004, M.slab), 0, 0.0175, 0));
+  // the stand-in for the Blender floor (slab, fins, balcony), until models/tower.glb has loaded
+  const deco = new THREE.Group(); g.add(deco);
+  deco.add(at(rbox(W + 0.1, 0.035, D + 0.1, 0.004, M.slab), 0, 0.0175, 0));
   const glass = new THREE.Mesh(new THREE.BoxGeometry(W - 0.02, FH - 0.04, D - 0.02), glassMat());
   glass.position.y = 0.035 + (FH - 0.04) / 2; glass.userData.floor = i; g.add(glass);
   // the rooms behind the glass: a warm glow where someone is home
   const glows = FLATS.map(f => {
     const lit = (i * 3 + f.id.charCodeAt(0)) % 5 < 3;
     const map = roomTex.clone(); map.offset.x = ((i * 0.37 + f.x) % 1 + 1) % 1; map.needsUpdate = true;
-    const mat = new THREE.MeshStandardMaterial({ color: '#0e0c0a', emissive: '#ffffff', emissiveMap: map, emissiveIntensity: lit ? 1.5 + ((i + f.x * 3) % 3) * 0.5 : 0.04, roughness: 1 });
+    const mat = new THREE.MeshStandardMaterial({ color: '#2a2622', emissive: '#ffffff', emissiveMap: map, emissiveIntensity: lit ? DAY_LIT + ((i + f.x * 3) % 3) * 0.12 : 0.02, roughness: 1 });
     const b = new THREE.Mesh(new THREE.BoxGeometry(W / 2 - 0.1, FH - 0.1, D / 2 - 0.1), mat);
     b.position.set(f.x, 0.035 + (FH - 0.04) / 2, f.z); g.add(b); return b;
   });
@@ -140,10 +159,10 @@ function buildFloor(i) {
   const finMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.018, FH - 0.035, 0.05), M.fin, fins.length);
   const o = new THREE.Object3D();
   fins.forEach(([a, b, side], k) => { o.position.set(a, 0.035 + (FH - 0.035) / 2, b); o.rotation.y = side ? Math.PI / 2 : 0; o.updateMatrix(); finMesh.setMatrixAt(k, o.matrix); });
-  finMesh.castShadow = true; finMesh.receiveShadow = true; g.add(finMesh);
+  finMesh.castShadow = true; finMesh.receiveShadow = true; deco.add(finMesh);
   // south balconies with glass balustrades
-  g.add(at(rbox(W * 0.86, 0.03, 0.24, 0.004, M.slab), 0, 0.015, D / 2 + 0.12));
-  g.add(at(new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.1, 0.008), M.rail), 0, 0.08, D / 2 + 0.235));
+  deco.add(at(rbox(W * 0.86, 0.03, 0.24, 0.004, M.slab), 0, 0.015, D / 2 + 0.12));
+  deco.add(at(new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.1, 0.008), M.rail), 0, 0.08, D / 2 + 0.235));
   // the floor plate, shown when the floor opens
   const plate = new THREE.Group(); plate.visible = false; plate.position.y = 0.035;
   plate.add(at(rbox(W - 0.04, 0.012, D - 0.04, 0, M.plate), 0, 0.006, 0));
@@ -163,25 +182,27 @@ function buildFloor(i) {
     return z;
   });
   g.add(plate);
-  g.userData = { i, glass, glows, plate, zones, lift: 0 };
+  g.userData = { i, glass, glows, plate, zones, deco, lift: 0 };
   return g;
 }
 
 function buildTower() {
   const tower = new THREE.Group();
   // the podium: sandstone, a glazed lobby lit from inside, a dark metal canopy over the entrance
-  tower.add(at(rbox(W + 1.2, PODIUM, D + 1.2, 0.01, M.podium), 0, PODIUM / 2, 0));
-  tower.add(at(rbox(W + 0.6, 0.26, 0.02, 0, M.lobby), 0, 0.15, (D + 1.2) / 2 + 0.006));
-  tower.add(at(rbox(0.02, 0.26, D + 0.6, 0, M.lobby), (W + 1.2) / 2 + 0.006, 0.15, 0));
-  tower.add(at(rbox(1.1, 0.025, 0.4, 0.004, M.canopy), 0, 0.3, (D + 1.2) / 2 + 0.2));
+  const podium = new THREE.Group(); tower.add(podium);
+  podium.add(at(rbox(W + 1.2, PODIUM, D + 1.2, 0.01, M.podium), 0, PODIUM / 2, 0));
+  podium.add(at(rbox(W + 0.6, 0.26, 0.02, 0, M.lobby), 0, 0.15, (D + 1.2) / 2 + 0.006));
+  podium.add(at(rbox(0.02, 0.26, D + 0.6, 0, M.lobby), (W + 1.2) / 2 + 0.006, 0.15, 0));
+  podium.add(at(rbox(1.1, 0.025, 0.4, 0.004, M.canopy), 0, 0.3, (D + 1.2) / 2 + 0.2));
   const floors = [];
   for (let i = 0; i < FLOORS; i++) { const f = buildFloor(i); floors.push(f); tower.add(f); }
   // the crown: a roof slab, a parapet and a pergola of fins
   const crown = new THREE.Group(); crown.position.y = floorY(FLOORS);
-  crown.add(at(rbox(W + 0.1, 0.05, D + 0.1, 0.004, M.slab), 0, 0.025, 0));
-  for (let x = -W / 2 + 0.15; x < W / 2; x += 0.15) crown.add(at(rbox(0.02, 0.22, D * 0.7, 0, M.fin), x, 0.16, 0));
+  const crownDeco = new THREE.Group(); crown.add(crownDeco);
+  crownDeco.add(at(rbox(W + 0.1, 0.05, D + 0.1, 0.004, M.slab), 0, 0.025, 0));
+  for (let x = -W / 2 + 0.15; x < W / 2; x += 0.15) crownDeco.add(at(rbox(0.02, 0.22, D * 0.7, 0, M.fin), x, 0.16, 0));
   tower.add(crown);
-  return { tower, floors, crown };
+  return { tower, floors, crown, podium, crownDeco };
 }
 
 // the street, the planting and the city round the plot
@@ -189,22 +210,67 @@ function buildContext(scene) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SITE, SITE), M.site);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   // the rest of the city floor, out to where the haze takes it
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshStandardMaterial({ color: '#2b2a29', roughness: 0.9 }));
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshStandardMaterial({ color: '#7c7770', roughness: 0.95 }));
   far.rotation.x = -Math.PI / 2; far.position.y = -0.003; scene.add(far);
   const pts = [[-2.4, 2.1], [2.4, 2.1], [-1.7, 2.15], [1.7, 2.15], [-2.4, -1.5], [2.4, -1.5], [-2.4, 0.2], [2.4, 0.3], [-2.4, -0.6], [2.4, -0.7]];
-  pts.forEach(([x, z], k) => scene.add(at(tree(0.85 + (k % 3) * 0.15, k + 1), x, 0, z)));
+  const trees = pts.map(([x, z], k) => { const t = at(tree(0.85 + (k % 3) * 0.15, k + 1), x, 0, z); scene.add(t); return t; });
   for (let v = -9; v <= 9; v += 1.8) { scene.add(at(streetLamp(), v, 0, 2.7)); scene.add(at(streetLamp(), -2.9, 0, v + 0.6)); }
   const cars = [[-6.2, 3.05, '#8a1c1c'], [-1.4, 3.05, '#d9d6cf'], [3.6, 3.55, '#1e2a36'], [7.4, 3.55, '#5b5f63'], [-3.45, -5.2, '#24272a']];
   cars.forEach(([x, z, c], k) => { const m = car(c); m.position.set(x, 0, z); if (k === 4) m.rotation.y = Math.PI / 2; else if (z > 3.3) m.rotation.y = Math.PI; scene.add(m); });
-  // the city: a ring of towers with lit windows, fading into the haze
+  // the city: a ring of glass and stone towers in the daylight, fading into the haze
   const r = rng(77);
   for (let k = 0; k < 22; k++) {
     const a = (k / 22) * Math.PI * 2 + r() * 0.2, rad = 10 + r() * 8, w = 0.9 + r() * 1.3, h = 1.0 + r() * 3.2, d = 0.8 + r() * 1.1;
     const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
-    const tex = windowsTexture({ cols: Math.max(4, Math.round(w * 6)), rows: Math.max(4, Math.round(h * 3.2)), lit: 0.25 + r() * 0.3, seed: 13 + k * 7 });
-    const mat = new THREE.MeshStandardMaterial({ color: '#1b1d20', metalness: 0.5, roughness: 0.35, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 2.0 });
+    const mat = new THREE.MeshStandardMaterial({ map: facadeTex(Math.max(4, Math.round(w * 6)), Math.max(4, Math.round(h * 3.2)), 13 + k * 7), metalness: 0.35, roughness: 0.3, envMapIntensity: 0.9 });
     const b = rbox(w, h, d, 0, mat); b.castShadow = false; b.position.set(x, h / 2, z); b.lookAt(0, h / 2, 0); scene.add(b);
   }
+  return { trees };
+}
+
+// ---------- the Blender tower: one shared set of physical materials, matched by the M_* names in the model
+const DAY_LIT = 0.55;                    // a lit room's glow seen through the glass in daylight
+const draco = new DRACOLoader().setDecoderPath('js/vendor/addons/libs/draco/gltf/');
+const GLB = 'models/tower.glb';
+function towerMaterials() {
+  const noise = (base, amt, seed, size = 256, repeat = 4) => canvasTex(size, size, (x, w, h) => {
+    x.fillStyle = base; x.fillRect(0, 0, w, h); const r = rng(seed);
+    for (let i = 0; i < size * 30; i++) { const v = r(); x.fillStyle = `rgba(${v > 0.5 ? '255,250,240' : '40,32,24'},${r() * amt})`; x.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 2); }
+  }, { repeat: [repeat, repeat] });
+  return {
+    M_Concrete: new THREE.MeshStandardMaterial({ map: noise('#d6cfc3', 0.06, 3), roughness: 0.78 }),
+    M_Soffit: new THREE.MeshStandardMaterial({ color: '#e9e3d9', roughness: 0.85 }),
+    M_Bronze: new THREE.MeshStandardMaterial({ color: '#8c6a4c', metalness: 1, roughness: 0.36, envMapIntensity: 1.1 }),
+    M_Alu: new THREE.MeshStandardMaterial({ color: '#3b3c3f', metalness: 0.85, roughness: 0.38 }),
+    M_Stone: new THREE.MeshStandardMaterial({ map: noise('#c2b39c', 0.1, 9, 512, 6), roughness: 0.72 }),
+    M_LobbyGlass: new THREE.MeshPhysicalMaterial({ color: '#1a1d20', metalness: 0.6, roughness: 0.05, emissive: '#ffffff', emissiveMap: roomTex, emissiveIntensity: 0.9, envMapIntensity: 1.2 }),
+    M_RailGlass: new THREE.MeshPhysicalMaterial({ color: '#d6e6ea', metalness: 0.1, roughness: 0.03, transparent: true, opacity: 0.3, envMapIntensity: 1.4, depthWrite: false }),
+    M_Steel: new THREE.MeshStandardMaterial({ color: '#d4d6d8', metalness: 1, roughness: 0.22 }),
+    M_Planter: new THREE.MeshStandardMaterial({ color: '#4a4744', roughness: 0.65 }),
+    M_Leaf: new THREE.MeshStandardMaterial({ color: '#4d6a32', roughness: 0.8 }),
+    M_Leaf2: new THREE.MeshStandardMaterial({ color: '#5f7a39', roughness: 0.8 }),
+    M_Bark: new THREE.MeshStandardMaterial({ color: '#4a3a2c', roughness: 0.9 }),
+    M_Roof: new THREE.MeshStandardMaterial({ color: '#8a857d', roughness: 0.9 }),
+  };
+}
+// the model's modules, each a group in metres scaled to the page's 1:10, on the shared materials
+function loadTowerModel() {
+  return new GLTFLoader().setDRACOLoader(draco).loadAsync(GLB).then(g => {
+    const mats = towerMaterials(), mods = { Floor: new THREE.Group(), Podium: new THREE.Group(), Crown: new THREE.Group(), Tree_A: null, Tree_B: null };
+    g.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const n = (o.material?.name || '').replace(/\.\d+$/, '');
+      if (mats[n]) o.material = mats[n];
+      o.castShadow = n !== 'M_RailGlass'; o.receiveShadow = true;
+    });
+    for (const o of [...g.scene.children]) {
+      const key = o.name.split('_')[0];
+      if (o.name === 'Tree_A' || o.name === 'Tree_B') { const t = new THREE.Group(); t.add(o); mods[o.name] = t; }
+      else if (mods[key]) mods[key].add(o);
+    }
+    for (const m of Object.values(mods)) m?.scale.setScalar(0.1);
+    return mods;
+  });
 }
 
 // ---------- the flat's interior, for the walkthrough (metres)
@@ -317,21 +383,34 @@ class Estate {
   constructor(root) {
     this.root = root;
     const el = root.querySelector('[data-viewer="estate"]');
-    const st = this.stage = new Stage(el, { fov: 30, far: 90, exposure: 0.55, post: { ao: { radius: 0.12, intensity: 0.85 }, bloom: { strength: 0.5, radius: 0.5, threshold: 0.92 } } });
+    const st = this.stage = new Stage(el, { fov: 30, far: 90, exposure: 0.5, post: { ao: { radius: 0.12, intensity: 0.9 }, bloom: { strength: 0.12, radius: 0.4, threshold: 1.6 } } });
     this.towerScene = st.scene;
     const s = st.scene;
-    // golden hour: a physical sky low in the west, the sun raking across the facade, haze on the city
-    const { sky, sun: sunDir } = duskSky(st, { elevation: 3, azimuth: 245, envScale: 1.1 });
+    // natural daylight, as in the Blender render: a clear afternoon sky, the sun 34° up in the south-west so the
+    // balconies take the light and the east face falls into soft shade, a light haze over the city
+    const { sky, sun: sunDir } = duskSky(st, { elevation: 34, azimuth: 325, turbidity: 2.4, rayleigh: 0.9, mie: 0.004, envScale: 0.85 });
     s.add(sky); this.sky = sky;
-    s.fog = new THREE.Fog('#8a7774', 13, 42);
-    s.add(new THREE.HemisphereLight('#a8bfe6', '#2c241e', 0.7));
-    const sun = new THREE.DirectionalLight('#ffb57e', 5.0); sun.position.copy(sunDir).multiplyScalar(14);
-    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.01; sun.shadow.radius = 4;
-    Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 40 });
+    s.fog = new THREE.Fog('#c5ced6', 16, 60);
+    s.add(new THREE.HemisphereLight('#c4d7ee', '#6e6253', 0.75));
+    const sun = new THREE.DirectionalLight('#fff0db', 3.4); sun.position.copy(sunDir).multiplyScalar(16);
+    sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.008; sun.shadow.radius = 3;
+    Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 45 });
     s.add(sun);
-    buildContext(s);
-    const { tower, floors } = buildTower(); s.add(tower);
+    const ctx = buildContext(s);
+    const { tower, floors, crown, podium, crownDeco } = buildTower(); s.add(tower);
     this.tower = tower; this.floors = floors; this.glasses = floors.map(f => f.userData.glass);
+    // the Blender model takes the stand-ins' place as soon as it has loaded
+    loadTowerModel().then(mods => {
+      if (mods.Podium.children.length) { podium.visible = false; tower.add(mods.Podium); }
+      if (mods.Crown.children.length) { crownDeco.visible = false; crown.add(mods.Crown); }
+      if (mods.Floor.children.length) floors.forEach(f => { f.userData.deco.visible = false; f.add(mods.Floor.clone()); });
+      const kinds = [mods.Tree_A, mods.Tree_B].filter(Boolean);
+      if (kinds.length) ctx.trees.forEach((t, k) => {
+        const m = kinds[k % kinds.length].clone(); m.position.copy(t.position); m.rotation.y = k * 1.3; m.scale.multiplyScalar(0.8 + (k % 3) * 0.1);
+        t.parent.add(m); t.removeFromParent();
+      });
+      root.classList.add('has-model'); st.wake();
+    }).catch(err => console.warn(`estate: ${GLB} did not load; the drawn tower stays`, err));
     this.mode = 'tower'; this.floor = null; this.flat = null;
     this.mid = (PODIUM + FLOORS * FH) / 2 + 0.1;
 
@@ -390,7 +469,7 @@ class Estate {
     if (!this.nextFlick || now > this.nextFlick) {
       this.nextFlick = now + 700 + Math.random() * 900;
       const f = this.floors[(Math.random() * FLOORS) | 0], g = f.userData.glows[(Math.random() * 4) | 0];
-      const from = g.material.emissiveIntensity, to = from > 0.2 ? 0.04 : 1.5 + Math.random() * 1.0;
+      const from = g.material.emissiveIntensity, to = from > 0.2 ? 0.02 : DAY_LIT + Math.random() * 0.3;
       this.stage.tween(900, k => { g.material.emissiveIntensity = from + (to - from) * k; });
     }
     return false;
@@ -553,7 +632,7 @@ class Estate {
       b.innerHTML = `<b>${this.floor + 1}${f.id}</b><span>${f.beds} bed · ${f.area} m²</span>`;
       this.pins.appendChild(b);
     }
-    const label = this.mode === 'walk' ? `A walkthrough of flat ${this.floor + 1}${this.flat.id}` : this.mode === 'floor' ? `Floor ${this.floor + 1} of the tower opened, with its four flats` : 'A twelve-floor residential tower turning slowly at dusk';
+    const label = this.mode === 'walk' ? `A walkthrough of flat ${this.floor + 1}${this.flat.id}` : this.mode === 'floor' ? `Floor ${this.floor + 1} of the tower opened, with its four flats` : 'A twelve-floor residential tower turning slowly in the afternoon sun';
     this.stage.el.setAttribute('aria-label', label);
     this.placePins(); this.stage.wake();
   }
