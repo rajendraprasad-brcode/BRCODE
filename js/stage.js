@@ -217,7 +217,10 @@ export class Stage {
 // A phone or a touch tablet keeps the HTML controls, which fit a finger and a small screen better.
 // Pre-rendered first: every viewer starts as a still or a video rendered offline in Blender, and its WebGL scene
 // runs only once the visitor starts using it: a press or a tap, keyboard focus inside it, or the pointer resting on
-// it for a moment. Scrolling past costs the visitor's GPU nothing. ?live starts every viewer at once (posters, checks).
+// it for a moment. ?live starts every viewer at once (posters, checks).
+// On a desktop a viewer also starts as it comes near the screen, so its floating 3D option panel is already up when
+// the visitor arrives: one look from the first frame, never the HTML panel swapping for the 3D one. A started viewer
+// still draws nothing while it is off screen (Stage.visible). Phones and touch screens keep the HTML and start on use.
 export const liveAll = new URLSearchParams(location.search).has('live');
 export function onFirstUse(root, start, { dwell = 450 } = {}) {
   let done = false, timer = 0;
@@ -225,13 +228,19 @@ export function onFirstUse(root, start, { dwell = 450 } = {}) {
   const rest = e => { if ((e.movementX || e.movementY) && !timer) timer = setTimeout(go, dwell); };
   const leave = () => { clearTimeout(timer); timer = 0; };
   const now = ['pointerdown', 'focusin', 'keydown', 'touchstart'];
+  let near = null;
   const off = () => {
+    near?.disconnect();
     now.forEach(t => root.removeEventListener(t, go, true));
     root.removeEventListener('pointermove', rest); root.removeEventListener('pointerleave', leave);
   };
   if (liveAll) { go(); return; }
   now.forEach(t => root.addEventListener(t, go, { capture: true, passive: true }));
   root.addEventListener('pointermove', rest, { passive: true }); root.addEventListener('pointerleave', leave);
+  if (!lite && 'IntersectionObserver' in window) {
+    near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) go(); }, { rootMargin: '700px 0px' });
+    near.observe(root);
+  }
 }
 
 export function ui3d(stage, root, opts) {
