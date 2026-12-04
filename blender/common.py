@@ -370,10 +370,15 @@ def capsule(name, r, length, mat, loc, seg=28, rings=13):
     return link(name, bm, mat, loc)
 
 
-def channels(ob, xs, depth=0.01, sigma=0.011, margin=0.06):
-    """Channel stitching: soft vertical grooves pressed into a cushion's front (-y) face at local x in `xs`,
-    fading out towards its top and bottom seams."""
+def channels(ob, xs, depth=0.01, sigma=0.011, margin=0.06, stitch_r=0.0, mat=None):
+    """Channel stitching: vertical grooves pressed into a cushion's front (-y) face at local x in `xs` (snapped to
+    the mesh's own vertex columns, so each crease is crisp), fading out towards its top and bottom seams.
+    stitch_r adds the sewn line itself, a fine cord down the bottom of each groove."""
     me = ob.data
+    front = [v for v in me.vertices if v.normal.y < -0.6]
+    cols = sorted({round(v.co.x, 3) for v in front})
+    xs = [min(cols, key=lambda c: abs(c - x)) for x in xs]
+    lines = {x: [] for x in xs}
     zs = [v.co.z for v in me.vertices]; z0, z1 = min(zs), max(zs)
     moves = []
     for v in me.vertices:
@@ -386,6 +391,18 @@ def channels(ob, xs, depth=0.01, sigma=0.011, margin=0.06):
     for i, d in moves:
         me.vertices[i].co += d
     me.update()
+    if stitch_r:
+        z0f, z1f = z0 + margin * 0.6, z1 - margin * 0.6
+        for v in me.vertices:
+            if v.normal.y < -0.6 and z0f < v.co.z < z1f:
+                for x in xs:
+                    if abs(v.co.x - x) < 0.004:
+                        lines[x].append(v.co + v.normal * (stitch_r * 0.3))
+        for k, x in enumerate(xs):
+            pts = sorted(lines[x], key=lambda c: c.z)
+            if len(pts) > 2:
+                t = tube(f'{ob.name}_Stitch{k + 1}', pts, stitch_r, mat, per=2)
+                t.parent = ob
 
 
 def extent(ob):

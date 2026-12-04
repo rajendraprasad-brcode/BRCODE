@@ -34,7 +34,7 @@ function dress(src, product, mats, frm) {
 }
 
 const FABRIC = {
-  suede:  { name: 'Sand suede',       code: 'S', color: '#a38a6c', sheen: '#e6d3ba' },
+  suede:  { name: 'Sand suede',       code: 'S', color: '#a38a6c', sheen: '#e6d3ba', nap: true },
   linen:  { name: 'Stone grey linen', code: 'L', color: '#8f8b85', sheen: '#d8d2c8' },
   boucle: { name: 'Ember bouclé',     code: 'B', color: '#a9532f', sheen: '#f0b08a' },
   velvet: { name: 'Olive velvet',     code: 'V', color: '#566246', sheen: '#b9c79a' },
@@ -86,15 +86,31 @@ const meshMat = key => {
 };
 // the material for one part of the current product: the chair's back is mesh, everything else cloth
 const partMat = part => (PARTS[state.product].find(([k]) => k === part)?.[3] === 'mesh' ? meshMat : fabricMat)(fabricOf(part));
+// suede: no weave, a short brushed nap that catches the light in soft drifts
+function nap() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#cfcfcf'; x.fillRect(0, 0, 256, 256);
+  let s = 11; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 50; k++) {
+    const cx = r() * 256, cy = r() * 256, rad = 18 + r() * 46, g = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    const l = r() > 0.5 ? '255,255,255' : '0,0,0'; g.addColorStop(0, `rgba(${l},.022)`); g.addColorStop(1, `rgba(${l},0)`);
+    x.fillStyle = g; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+  }
+  for (let k = 0; k < 9000; k++) { x.fillStyle = r() > 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.07)'; x.fillRect(r() * 256, r() * 256, 1, 1 + r() * 2); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+const NAP = nap();
 const fabricMat = key => {
   const f = FABRIC[key];
+  if (f.nap) return new THREE.MeshPhysicalMaterial({ color: f.color, map: NAP, roughness: 0.95, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color(f.sheen).multiplyScalar(0.6), bumpMap: NAP, bumpScale: 0.12 });
   return new THREE.MeshPhysicalMaterial({ color: f.color, map: WEAVE, roughness: 0.9, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color(f.sheen).multiplyScalar(0.55), bumpMap: WEAVE, bumpScale: 0.8 });
 };
 let oakTex, teakTex;
 const frameMat = key => {
   if (key === 'grey') return new THREE.MeshStandardMaterial({ color: '#55585e', roughness: 0.5 });
   if (key === 'white') return new THREE.MeshStandardMaterial({ color: '#e6e6e3', roughness: 0.45 });
-  if (key === 'teak') { teakTex ||= woodTexture({ base: '#9a5b2e', dark: '#5e3419' }); return new THREE.MeshStandardMaterial({ map: teakTex, roughness: 0.4 }); }
+  if (key === 'teak') { teakTex ||= woodTexture({ base: '#7c4523', dark: '#43210e' }); return new THREE.MeshStandardMaterial({ map: teakTex, roughness: 0.38 }); }
   if (key === 'brass') return new THREE.MeshStandardMaterial({ color: '#c79a5c', metalness: 1, roughness: 0.25 });
   if (key === 'oak') { oakTex ||= woodTexture({ base: '#c49a6c', dark: '#8f6741' }); return new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.45 }); }
   return new THREE.MeshStandardMaterial({ color: '#1a1a1a', metalness: 0.5, roughness: 0.35 });
