@@ -109,7 +109,7 @@ def taper(name, r1, r2, h, mat, loc=(0, 0, 0), rot=(0, 0, 0), seg=24):
     bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r2, radius2=r1, depth=h)
     bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, -h / 2))
     box_uv(bm, 2.0)
-    return link(name, bm, mat, loc, rot, mods=[('BEVEL', dict(width=min(r2, r1) * 0.3, segments=2, limit_method='ANGLE'))])
+    return link(name, bm, mat, loc, rot, mods=[('BEVEL', dict(width=min(r2, r1, h) * 0.3, segments=2, limit_method='ANGLE'))])
 
 
 def rounded(name, w, d, h, r, mat, loc=(0, 0, 0), rot=(0, 0, 0), seg=3):
@@ -139,6 +139,115 @@ def export(path):
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_apply=True, export_yup=True,
                               export_texcoords=True, export_normals=True, export_materials='EXPORT',
                               export_cameras=False, export_lights=False)
+    tris = 0
+    dg = bpy.context.evaluated_depsgraph_get()
+    for ob in bpy.context.scene.objects:
+        if ob.type == 'MESH':
+            me = ob.evaluated_get(dg).to_mesh()
+            tris += sum(len(p.vertices) - 2 for p in me.polygons)
+    return tris
+
+
+# ---------- realistic upholstery: cushions inflated with Blender's cloth simulation ----------
+
+def grid_box(name, w, d, h, mat, step=0.022):
+    """A closed box of near-square quads about `step` apart, centred on its origin: the cloth to inflate.
+    Returns the object and, for each axis, the vertex indices of the seam loops round its two faces."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, verts=bm.verts, vec=(w, d, h))
+    for axis, size in enumerate((w, d, h)):
+        cuts = max(1, round(size / step) - 1)
+        edges = [e for e in bm.edges if abs((e.verts[0].co - e.verts[1].co)[axis]) > 1e-6]
+        bmesh.ops.subdivide_edges(bm, edges=edges, cuts=cuts, use_grid_fill=True)
+    bm.verts.ensure_lookup_table(); bm.verts.index_update()
+    half = (w / 2, d / 2, h / 2)
+    seams = {}
+    for a in range(3):
+        o = [i for i in range(3) if i != a]
+        for sgn in (1, -1):
+            idx = [v.index for v in bm.verts if abs(v.co[a] - sgn * half[a]) < 1e-5 and
+                   (abs(abs(v.co[o[0]]) - half[o[0]]) < 1e-5 or abs(abs(v.co[o[1]]) - half[o[1]]) < 1e-5)]
+            seams[(a, sgn)] = idx
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob, seams
+
+
+def inflate(ob, pressure=2.0, frames=14, bending=0.4, tension=12, mass=0.3, shrink=0.0):
+    """Blow the box up like a real cushion: pressure fills it, low bending lets the cover crease."""
+    sc = bpy.context.scene
+    sc.frame_start, sc.frame_end = 1, frames + 1
+    md = ob.modifiers.new('cloth', 'CLOTH')
+    s = md.settings
+    s.quality = 8; s.mass = mass
+    s.tension_stiffness = s.compression_stiffness = tension
+    s.shear_stiffness = 6; s.bending_stiffness = bending
+    s.use_pressure = True; s.uniform_pressure_force = pressure
+    s.effector_weights.gravity = 0.0
+    s.shrink_min = shrink
+    md.collision_settings.use_collision = False
+    md.collision_settings.use_self_collision = False
+    md.point_cache.frame_start, md.point_cache.frame_end = 1, frames + 1
+    for f in range(1, frames + 2):
+        sc.frame_set(f)
+    with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob]):
+        bpy.ops.object.modifier_apply(modifier=md.name)
+    sc.frame_set(1)
+
+
+def seam(name, ob, idx, axis, r, mat):
+    """Piping traced through the seam vertices of the inflated cushion, so it sits on the real cover.
+    The points are ordered by their angle round the face centre; the cord is a child of the cushion."""
+    co = [ob.data.vertices[i].co.copy() for i in idx]
+    o = [i for i in range(3) if i != axis]
+    cx = sum(c[o[0]] for c in co) / len(co); cy = sum(c[o[1]] for c in co) / len(co)
+    co.sort(key=lambda c: math.atan2(c[o[1]] - cy, c[o[0]] - cx))
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'
+    cu.bevel_depth = r; cu.bevel_resolution = 2; cu.use_fill_caps = False
+    sp = cu.splines.new('POLY'); sp.points.add(len(co) - 1)
+    for p, c in zip(sp.points, co):
+        p.co = (c.x, c.y, c.z, 1.0)
+    sp.use_cyclic_u = True
+    pc = bpy.data.objects.new(name, cu)
+    bpy.context.scene.collection.objects.link(pc)
+    pc.data.materials.append(mat)
+    pc.parent = ob
+    return pc
+
+
+def cushion(name, w, d, h, mat, pressure, seam_axis=2, faces=(1, -1), piping_r=0.006, step=0.022,
+            bending=0.4, frames=14, subsurf=1):
+    """An inflated cushion with piping round the two faces across `seam_axis`, origin at its centre."""
+    ob, seams = grid_box(name, w, d, h, mat, step)
+    inflate(ob, pressure=pressure, bending=bending, frames=frames)
+    bm = bmesh.new(); bm.from_mesh(ob.data); box_uv(bm, 2.0); bm.to_mesh(ob.data); bm.free()
+    for k, sgn in enumerate(faces):
+        seam(f'{name}_Piping{k + 1}', ob, seams[(seam_axis, sgn)], seam_axis, piping_r, mat)
+    if subsurf:
+        md = ob.modifiers.new('subsurf', 'SUBSURF'); md.levels = md.render_levels = subsurf
+    return ob
+
+
+def bottom(ob):
+    """The lowest local z of a mesh (its resting point)."""
+    return min(v.co.z for v in ob.data.vertices)
+
+
+def export_draco(path):
+    """Export as above, Draco-compressed (js/customizer.js decodes it with the vendored DRACOLoader)."""
+    to_mesh_all()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_apply=True, export_yup=True,
+                              export_texcoords=True, export_normals=True, export_materials='EXPORT',
+                              export_cameras=False, export_lights=False,
+                              export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7,
+                              export_draco_position_quantization=14, export_draco_normal_quantization=10,
+                              export_draco_texcoord_quantization=12)
     tris = 0
     dg = bpy.context.evaluated_depsgraph_get()
     for ob in bpy.context.scene.objects:

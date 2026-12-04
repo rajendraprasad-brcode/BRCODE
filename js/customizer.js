@@ -1,42 +1,57 @@
-// BR Code.ai 3D customizer card: a modern sofa and an office chair in studio light. The buyer switches the
-// product, the fabric and the leg or base finish; fabric is a sheen material over a woven texture, so it
-// reads as cloth, not plastic. Drag to turn.
+// BR Code.ai 3D customizer: a modern sofa and an office chair in studio light, modelled in Blender (blender/*.py).
+// Each product is split into segments (the sofa's body, seat cushions, back cushions and pillows; the chair's
+// seat and back) and every segment takes its own fabric: pick a part in the panel or click it on the model, then
+// a fabric. The legs or base take a finish. Fabric is a sheen material over a woven texture, so it reads as cloth.
 import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, setPressed, hasWebGL, ui3d } from './stage.js';
 import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from './vendor/addons/loaders/DRACOLoader.js';
 
-// the products modelled in Blender (blender/*.py), part by part: upholstery carries the material M_Fabric and
-// the legs or base M_Frame, which the customizer swaps for its own. Until a model has loaded (or if it fails),
-// the procedural stand-in below is shown.
+// the Blender models (Draco-compressed): each segment carries its own material name, mapped to a part below;
+// until a model has loaded (or if it fails) the procedural stand-in further down is shown
 const GLB = { sofa: 'models/sofa.glb', chair: 'models/chair.glb' };
-const gltf = new GLTFLoader(), loading = {};
+const PARTS = {
+  sofa: [['body', 'Body', 'M_Body'], ['seat', 'Seat cushions', 'M_Seat'], ['back', 'Back cushions', 'M_BackCushion'], ['pillow', 'Pillows', 'M_Pillow']],
+  chair: [['seat', 'Seat', 'M_Seat'], ['back', 'Back and headrest', 'M_Back']],
+};
+const FRAME_MATS = ['M_Legs', 'M_Frame'];
+const draco = new DRACOLoader().setDecoderPath('js/vendor/addons/libs/draco/gltf/');
+const gltf = new GLTFLoader().setDRACOLoader(draco), loading = {};
 const loadModel = key => (loading[key] ??= gltf.loadAsync(GLB[key]).then(g => g.scene)
   .catch(err => { console.warn(`customizer: ${GLB[key]} did not load; the stand-in stays`, err); return null; }));
-function dress(src, fab, frm) {
-  const g = src.clone(true);
+// a clone of the model with every mesh tagged by its part (or as frame), on the customizer's own materials
+function dress(src, product, mats, frm) {
+  const g = src.clone(true), byMat = Object.fromEntries(PARTS[product].map(([k, , m]) => [m, k]));
   g.traverse(o => {
     if (!o.isMesh) return;
-    const n = o.material?.name || '';
-    if (n.startsWith('M_Fabric')) o.material = fab; else if (n.startsWith('M_Frame')) o.material = frm;
+    const n = (o.material?.name || '').replace(/\.\d+$/, '');
+    if (FRAME_MATS.includes(n)) { o.material = frm; o.userData.frame = true; }
+    else if (byMat[n] || n === 'M_Fabric') { o.userData.part = byMat[n] || PARTS[product][0][0]; o.material = mats[o.userData.part]; }
     o.castShadow = true; o.receiveShadow = true;
   });
   const s = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
-  g.userData = { w: s.x, h: s.y, d: s.z };
+  g.userData = { w: s.x, h: s.y, d: s.z, parts: true };
   return g;
 }
 
 const FABRIC = {
-  linen:  { name: 'Stone grey linen', code: 'LIN', color: '#8f8b85', sheen: '#d8d2c8' },
-  boucle: { name: 'Ember bouclé',     code: 'BOU', color: '#a9532f', sheen: '#f0b08a' },
-  velvet: { name: 'Olive velvet',     code: 'VEL', color: '#566246', sheen: '#b9c79a' },
-  wool:   { name: 'Ink blue wool',    code: 'WOO', color: '#2c3d50', sheen: '#8fa6c2' },
-  ivory:  { name: 'Ivory bouclé',     code: 'IVB', color: '#e4dccd', sheen: '#ffffff' },
+  linen:  { name: 'Stone grey linen', code: 'L', color: '#8f8b85', sheen: '#d8d2c8' },
+  boucle: { name: 'Ember bouclé',     code: 'B', color: '#a9532f', sheen: '#f0b08a' },
+  velvet: { name: 'Olive velvet',     code: 'V', color: '#566246', sheen: '#b9c79a' },
+  wool:   { name: 'Ink blue wool',    code: 'W', color: '#2c3d50', sheen: '#8fa6c2' },
+  ivory:  { name: 'Ivory bouclé',     code: 'I', color: '#e4dccd', sheen: '#ffffff' },
 };
 const FRAME = {
   black: { name: 'Black', code: 'BK' },
   brass: { name: 'Brass', code: 'BR' },
   oak:   { name: 'Oak',   code: 'OK' },
 };
-const state = { product: 'sofa', fabric: 'linen', frame: 'black' };
+const state = {
+  product: 'sofa', frame: 'oak',
+  part: { sofa: 'seat', chair: 'seat' },
+  fabric: { sofa: { body: 'linen', seat: 'linen', back: 'linen', pillow: 'boucle' }, chair: { seat: 'wool', back: 'wool' } },
+};
+const partOf = () => state.part[state.product];
+const fabricOf = (part = partOf()) => state.fabric[state.product][part];
 
 // a woven cloth: fine warp and weft with a soft fleck, tiled across every cushion
 function weave() {
@@ -149,20 +164,50 @@ class Customizer {
       place: 'left', width: 292, tilt: 8, shift: 160, title: '[data-c-crumb]', onFit: () => this.fit(true),
       groups: [
         { label: 'Product', select: '[data-c-product]' },
-        { label: 'Fabric', select: '[data-c-fabric]' },
-        { label: 'Legs or base', select: '[data-c-frame]' },
+        { label: 'Part', select: '[data-c-part]' },
+        { labelFrom: '[data-c-fablabel]', select: '[data-c-fabric]' },
+        { select: '[data-c-all]' },
+        { labelFrom: '[data-c-framelabel]', select: '[data-c-frame]' },
       ],
       readouts: [{ label: 'Spec', select: '[data-c-name]' }, { label: 'Code', select: '[data-c-code]' }],
     });
   }
   rebuild() {
     this.pivot.clear();
-    const fab = fabricMat(state.fabric), frm = frameMat(state.frame);
-    const glb = this.glb?.[state.product];
-    this.model = glb ? dress(glb, fab, frm) : state.product === 'sofa' ? sofa(fab, frm) : chair(fab, frm);
+    const frm = frameMat(state.frame), glb = this.glb?.[state.product];
+    if (glb) {
+      this.mats = Object.fromEntries(PARTS[state.product].map(([k]) => [k, fabricMat(fabricOf(k))]));
+      this.model = dress(glb, state.product, this.mats, frm);
+    } else {
+      const fab = fabricMat(fabricOf(PARTS[state.product][0][0]));
+      this.model = state.product === 'sofa' ? sofa(fab, frm) : chair(fab, frm);
+    }
     this.pivot.add(this.model);
     const u = this.model.userData; this.shadow.scale.set(u.w + 0.5, u.d + 0.4, 1);
     this.spec(); this.stage.wake();
+  }
+  // one part's fabric changes in place: no rebuild, the camera stays where the buyer left it
+  restyle(part) {
+    if (!this.model.userData.parts) { this.rebuild(); return; }
+    const m = this.mats[part] = fabricMat(fabricOf(part));
+    this.model.traverse(o => { if (o.isMesh && o.userData.part === part) o.material = m; });
+    this.spec(); this.glow(part);
+  }
+  refinish() {
+    if (!this.model.userData.parts) { this.rebuild(); return; }
+    const m = frameMat(state.frame);
+    this.model.traverse(o => { if (o.isMesh && o.userData.frame) o.material = m; });
+    this.spec(); this.stage.wake();
+  }
+  // the chosen part lights up in the brand orange for a moment, so the buyer sees what they are dressing
+  glow(part) {
+    const m = this.mats?.[part]; if (!m || reduce) { this.stage.wake(); return; }
+    m.emissive.set('#ff6b1a'); const t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 900); m.emissiveIntensity = 0.45 * (1 - k) * (1 - k);
+      this.stage.wake(); if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
   fit(snap) {
     const u = this.model.userData, cam = this.stage.camera, a = (cam.aspect || 1) * (this.stage.freeFrac ?? 1);
@@ -173,21 +218,43 @@ class Customizer {
     else this.stage.fly(pos.toArray(), [0, ty, 0], 800);
   }
   spec() {
-    const r = this.root, f = FABRIC[state.fabric], fr = FRAME[state.frame], sofaOn = state.product === 'sofa';
+    const r = this.root, sofaOn = state.product === 'sofa', parts = PARTS[state.product], fr = FRAME[state.frame];
+    const label = parts.find(([k]) => k === partOf())[1], f = FABRIC[fabricOf()];
     const set = (k, v) => { const e = r.querySelector(`[data-c-${k}]`); if (e) e.textContent = v; };
-    set('name', `${f.name} · ${fr.name} ${sofaOn ? 'legs' : 'base'}`);
-    set('code', `${sofaOn ? 'SOF-3S' : 'CHR-ERG'}-${f.code}-${fr.code}`);
+    // the part buttons match the product; the fabric row says which part it dresses
+    r.querySelectorAll('[data-c-part]').forEach(b => {
+      b.hidden = !parts.some(([k]) => k === b.dataset.cPart);
+      b.setAttribute('aria-pressed', String(b.dataset.cPart === partOf()));
+    });
+    setPressed(r, 'data-c-fabric', fabricOf());
+    set('fablabel', `${label} fabric`);
+    set('framelabel', sofaOn ? 'Legs' : 'Base and frame');
+    set('name', `${label}: ${f.name} · ${fr.name} ${sofaOn ? 'legs' : 'base'}`);
+    set('code', `${sofaOn ? 'SOF-3S' : 'CHR-ERG'}-${parts.map(([k]) => FABRIC[fabricOf(k)].code).join('')}-${fr.code}`);
     set('crumb', sofaOn ? 'Living · Sofas · Three-seater' : 'Office · Chairs · Ergonomic');
-    this.stage.el.setAttribute('aria-label', `${sofaOn ? 'A modern three-seat sofa' : 'An ergonomic office chair'} in ${f.name.toLowerCase()} with a ${fr.name.toLowerCase()} ${sofaOn ? 'legs' : 'base'}; drag to turn it`);
+    const all = parts.map(([k, l]) => `${l.toLowerCase()} in ${FABRIC[fabricOf(k)].name.toLowerCase()}`).join(', ');
+    this.stage.el.setAttribute('aria-label', `${sofaOn ? 'A modern three-seat sofa' : 'An ergonomic office chair'}: ${all}, with a ${fr.name.toLowerCase()} ${sofaOn ? 'legs' : 'base'}; drag to turn it, click a part to choose it`);
   }
   wire() {
     const r = this.root;
     r.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || !r.contains(b)) return;
-      const d = b.dataset;
+      const d = b.dataset, fab = state.fabric[state.product];
       if (d.cProduct) { state.product = d.cProduct; setPressed(r, 'data-c-product', d.cProduct); this.rebuild(); this.fit(); }
-      else if (d.cFabric) { state.fabric = d.cFabric; setPressed(r, 'data-c-fabric', d.cFabric); this.rebuild(); }
-      else if (d.cFrame) { state.frame = d.cFrame; setPressed(r, 'data-c-frame', d.cFrame); this.rebuild(); }
+      else if (d.cPart) { state.part[state.product] = d.cPart; this.spec(); this.glow(d.cPart); }
+      else if (d.cFabric) { fab[partOf()] = d.cFabric; this.restyle(partOf()); }
+      else if (d.cAll != null) { const v = fabricOf(); Object.keys(fab).forEach(k => { fab[k] = v; this.restyle(k); }); }
+      else if (d.cFrame) { state.frame = d.cFrame; setPressed(r, 'data-c-frame', d.cFrame); this.refinish(); }
+    });
+    // a click (not a drag) on the model picks the part under the pointer
+    const cv = this.stage.renderer.domElement, ray = new THREE.Raycaster(), p = new THREE.Vector2(); let down;
+    cv.addEventListener('pointerdown', e => (down = [e.clientX, e.clientY]));
+    cv.addEventListener('pointerup', e => {
+      if (this.stage.uiOver || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+      const rc = cv.getBoundingClientRect(); p.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+      ray.setFromCamera(p, this.stage.camera);
+      const hit = ray.intersectObject(this.model, true).find(h => h.object.userData.part);
+      if (hit) r.querySelector(`[data-c-part="${hit.object.userData.part}"]`)?.click();
     });
   }
 }

@@ -213,9 +213,9 @@
   <section class="section" id="customizer" aria-labelledby="customizer-h" style="--hm: 2">
     <div class="wrap">
       <div class="grid">
-        <div class="section-head span-5"><h2 id="customizer-h">Sofa 3D customizer: every fabric, every finish</h2></div>
+        <div class="section-head span-5"><h2 id="customizer-h">Sofa 3D customizer: dress every part on its own</h2></div>
         <div class="span-6 start-7 config-intro">
-          <p>Switch between a three-seat sofa and an office chair, then try five fabrics and three leg finishes. The cloth reads as cloth in studio light, and the product code follows every choice.</p>
+          <p>Pick a part of the sofa or the office chair, in the panel or straight on the model, and give it its own fabric: the body, the seat cushions, the back cushions or the pillows. Then choose the legs. The product code follows every choice.</p>
         </div>
       </div>
       <div class="ui app fill" data-customizer data-live aria-label="The BR Code.ai 3D customizer: options on the left, the live 3D sofa on the right">
@@ -223,16 +223,17 @@
           <div class="cfg cfg--dense">
             <div class="cfg__bar"><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__dot"></span><span class="cfg__crumb" data-c-crumb>Living · Sofas · Three-seater</span></div>
             <fieldset class="cfg__group"><legend>Product</legend><div class="cfg__seg"><button type="button" data-c-product="sofa" aria-pressed="true">Sofa</button><button type="button" data-c-product="chair" aria-pressed="false">Office chair</button></div></fieldset>
-            <fieldset class="cfg__group"><legend>Fabric</legend><div class="chip-row"><button type="button" class="chip-sw" data-c-fabric="linen" aria-pressed="true" style="--sw:#8f8b85" title="Stone grey linen"><span class="sr-only">Stone grey linen</span></button><button type="button" class="chip-sw" data-c-fabric="boucle" aria-pressed="false" style="--sw:#a9532f" title="Ember bouclé"><span class="sr-only">Ember bouclé</span></button><button type="button" class="chip-sw" data-c-fabric="velvet" aria-pressed="false" style="--sw:#566246" title="Olive velvet"><span class="sr-only">Olive velvet</span></button><button type="button" class="chip-sw" data-c-fabric="wool" aria-pressed="false" style="--sw:#2c3d50" title="Ink blue wool"><span class="sr-only">Ink blue wool</span></button><button type="button" class="chip-sw" data-c-fabric="ivory" aria-pressed="false" style="--sw:#e4dccd" title="Ivory bouclé"><span class="sr-only">Ivory bouclé</span></button></div></fieldset>
-            <fieldset class="cfg__group"><legend>Legs or base</legend><div class="chip-row"><button type="button" class="chip-sw" data-c-frame="black" aria-pressed="true" style="--sw:#1a1a1a" title="Black legs or base"><span class="sr-only">Black legs or base</span></button><button type="button" class="chip-sw" data-c-frame="brass" aria-pressed="false" style="--sw:#c79a5c" title="Brass legs or base"><span class="sr-only">Brass legs or base</span></button><button type="button" class="chip-sw" data-c-frame="oak" aria-pressed="false" style="--sw:#c49a6c" title="Oak legs or base"><span class="sr-only">Oak legs or base</span></button></div></fieldset>
+            <fieldset class="cfg__group"><legend>Part</legend><div class="cfg__seg"><button type="button" data-c-part="body" aria-pressed="false">Body</button><button type="button" data-c-part="seat" aria-pressed="true">Seat</button><button type="button" data-c-part="back" aria-pressed="false">Back</button><button type="button" data-c-part="pillow" aria-pressed="false">Pillows</button></div></fieldset>
+            <fieldset class="cfg__group"><legend data-c-fablabel>Seat cushions fabric</legend><div class="chip-row"><button type="button" class="chip-sw" data-c-fabric="linen" aria-pressed="true" style="--sw:#8f8b85" title="Stone grey linen"><span class="sr-only">Stone grey linen</span></button><button type="button" class="chip-sw" data-c-fabric="boucle" aria-pressed="false" style="--sw:#a9532f" title="Ember bouclé"><span class="sr-only">Ember bouclé</span></button><button type="button" class="chip-sw" data-c-fabric="velvet" aria-pressed="false" style="--sw:#566246" title="Olive velvet"><span class="sr-only">Olive velvet</span></button><button type="button" class="chip-sw" data-c-fabric="wool" aria-pressed="false" style="--sw:#2c3d50" title="Ink blue wool"><span class="sr-only">Ink blue wool</span></button><button type="button" class="chip-sw" data-c-fabric="ivory" aria-pressed="false" style="--sw:#e4dccd" title="Ivory bouclé"><span class="sr-only">Ivory bouclé</span></button></div><div class="cfg__seg"><button type="button" data-c-all aria-pressed="false">Same fabric on every part</button></div></fieldset>
+            <fieldset class="cfg__group"><legend data-c-framelabel>Legs</legend><div class="chip-row"><button type="button" class="chip-sw" data-c-frame="black" aria-pressed="false" style="--sw:#1a1a1a" title="Black legs or base"><span class="sr-only">Black legs or base</span></button><button type="button" class="chip-sw" data-c-frame="brass" aria-pressed="false" style="--sw:#c79a5c" title="Brass legs or base"><span class="sr-only">Brass legs or base</span></button><button type="button" class="chip-sw" data-c-frame="oak" aria-pressed="true" style="--sw:#c49a6c" title="Oak legs or base"><span class="sr-only">Oak legs or base</span></button></div></fieldset>
             <dl class="cfg__spec cfg__spec--2">
-              <div><dt>Spec</dt><dd data-c-name>Stone grey linen · Black legs</dd></div>
-              <div><dt>Code</dt><dd data-c-code>SOF-3S-LIN-BK</dd></div>
+              <div><dt>Spec</dt><dd data-c-name>Seat cushions: Stone grey linen · Oak legs</dd></div>
+              <div><dt>Code</dt><dd data-c-code>SOF-3S-LLLB-OK</dd></div>
             </dl>
           </div>
         </div>
         <div class="app__pane app__pane--open">
-          <div class="viewer viewer--app" data-viewer="customizer" role="img" aria-label="A modern three-seat sofa in stone grey linen with black legs; drag to turn it"></div>
+          <div class="viewer viewer--app" data-viewer="customizer" role="img" aria-label="A modern three-seat sofa in stone grey linen with ember bouclé pillows and oak legs; drag to turn it, click a part to choose it"></div>
         </div>
       </div>
     </div>
