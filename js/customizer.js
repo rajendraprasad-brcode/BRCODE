@@ -11,7 +11,7 @@ import { DRACOLoader } from './vendor/addons/loaders/DRACOLoader.js';
 const GLB = { sofa: 'models/sofa.glb', chair: 'models/chair.glb' };
 const PARTS = {
   sofa: [['body', 'Body', 'M_Body'], ['seat', 'Seat cushions', 'M_Seat'], ['back', 'Back cushions', 'M_BackCushion'], ['bolster', 'Bolsters', 'M_Bolster']],
-  chair: [['seat', 'Seat', 'M_Seat'], ['back', 'Back and headrest', 'M_Back']],
+  chair: [['seat', 'Seat', 'M_Seat'], ['back', 'Back and headrest', 'M_Back', 'mesh']],
 };
 const FRAME_MATS = ['M_Legs', 'M_Frame'];
 const draco = new DRACOLoader().setDecoderPath('js/vendor/addons/libs/draco/gltf/');
@@ -40,20 +40,25 @@ const FABRIC = {
   velvet: { name: 'Olive velvet',     code: 'V', color: '#566246', sheen: '#b9c79a' },
   wool:   { name: 'Ink blue wool',    code: 'W', color: '#2c3d50', sheen: '#8fa6c2' },
   ivory:  { name: 'Ivory bouclé',     code: 'I', color: '#e4dccd', sheen: '#ffffff' },
+  graphite: { name: 'Graphite grey',  code: 'G', color: '#3f4248', sheen: '#8a9099' },
+  navy:   { name: 'Navy weave',       code: 'N', color: '#1b2740', sheen: '#56698c' },
 };
 const FRAME = {
   black: { name: 'Black', code: 'BK' },
   brass: { name: 'Brass', code: 'BR' },
   oak:   { name: 'Oak',   code: 'OK' },
   teak:  { name: 'Teak',  code: 'TK' },
+  grey:  { name: 'Grey nylon',  code: 'GY' },
+  white: { name: 'White nylon', code: 'WH' },
 };
 const state = {
-  product: 'sofa', frame: 'teak',
+  product: 'sofa', frame: { sofa: 'teak', chair: 'grey' },
   part: { sofa: 'seat', chair: 'seat' },
-  fabric: { sofa: { body: 'suede', seat: 'suede', back: 'suede', bolster: 'suede' }, chair: { seat: 'wool', back: 'wool' } },
+  fabric: { sofa: { body: 'suede', seat: 'suede', back: 'suede', bolster: 'suede' }, chair: { seat: 'navy', back: 'graphite' } },
 };
 const partOf = () => state.part[state.product];
 const fabricOf = (part = partOf()) => state.fabric[state.product][part];
+const frameOf = () => state.frame[state.product];
 
 // a woven cloth: fine warp and weft with a soft fleck, tiled across every cushion
 function weave() {
@@ -66,12 +71,29 @@ function weave() {
   return t;
 }
 const WEAVE = weave();
+// a woven task-chair mesh: an open lattice the light passes through (white threads, clear holes)
+function lattice() {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 32, 32); x.fillStyle = '#000';
+  for (const [cx, cy] of [[8, 8], [24, 8], [16, 24], [0, 24], [32, 24]]) { x.beginPath(); x.ellipse(cx, cy, 5.5, 4.5, 0, 0, Math.PI * 2); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 60); t.anisotropy = 8;
+  return t;
+}
+const LATTICE = lattice();
+const meshMat = key => {
+  const f = FABRIC[key];
+  return new THREE.MeshPhysicalMaterial({ color: f.color, alphaMap: LATTICE, transparent: true, alphaTest: 0.02, side: THREE.DoubleSide, roughness: 0.75, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(f.sheen).multiplyScalar(0.5) });
+};
+// the material for one part of the current product: the chair's back is mesh, everything else cloth
+const partMat = part => (PARTS[state.product].find(([k]) => k === part)?.[3] === 'mesh' ? meshMat : fabricMat)(fabricOf(part));
 const fabricMat = key => {
   const f = FABRIC[key];
   return new THREE.MeshPhysicalMaterial({ color: f.color, map: WEAVE, roughness: 0.9, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color(f.sheen).multiplyScalar(0.55), bumpMap: WEAVE, bumpScale: 0.8 });
 };
 let oakTex, teakTex;
 const frameMat = key => {
+  if (key === 'grey') return new THREE.MeshStandardMaterial({ color: '#55585e', roughness: 0.5 });
+  if (key === 'white') return new THREE.MeshStandardMaterial({ color: '#e6e6e3', roughness: 0.45 });
   if (key === 'teak') { teakTex ||= woodTexture({ base: '#9a5b2e', dark: '#5e3419' }); return new THREE.MeshStandardMaterial({ map: teakTex, roughness: 0.4 }); }
   if (key === 'brass') return new THREE.MeshStandardMaterial({ color: '#c79a5c', metalness: 1, roughness: 0.25 });
   if (key === 'oak') { oakTex ||= woodTexture({ base: '#c49a6c', dark: '#8f6741' }); return new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.45 }); }
@@ -177,9 +199,9 @@ class Customizer {
   }
   rebuild() {
     this.pivot.clear();
-    const frm = frameMat(state.frame), glb = this.glb?.[state.product];
+    const frm = frameMat(frameOf()), glb = this.glb?.[state.product];
     if (glb) {
-      this.mats = Object.fromEntries(PARTS[state.product].map(([k]) => [k, fabricMat(fabricOf(k))]));
+      this.mats = Object.fromEntries(PARTS[state.product].map(([k]) => [k, partMat(k)]));
       this.model = dress(glb, state.product, this.mats, frm);
     } else {
       const fab = fabricMat(fabricOf(PARTS[state.product][0][0]));
@@ -192,13 +214,13 @@ class Customizer {
   // one part's fabric changes in place: no rebuild, the camera stays where the buyer left it
   restyle(part) {
     if (!this.model.userData.parts) { this.rebuild(); return; }
-    const m = this.mats[part] = fabricMat(fabricOf(part));
+    const m = this.mats[part] = partMat(part);
     this.model.traverse(o => { if (o.isMesh && o.userData.part === part) o.material = m; });
     this.spec(); this.glow(part);
   }
   refinish() {
     if (!this.model.userData.parts) { this.rebuild(); return; }
-    const m = frameMat(state.frame);
+    const m = frameMat(frameOf());
     this.model.traverse(o => { if (o.isMesh && o.userData.frame) o.material = m; });
     this.spec(); this.stage.wake();
   }
@@ -221,7 +243,7 @@ class Customizer {
     else this.stage.fly(pos.toArray(), [0, ty, 0], 800);
   }
   spec() {
-    const r = this.root, sofaOn = state.product === 'sofa', parts = PARTS[state.product], fr = FRAME[state.frame];
+    const r = this.root, sofaOn = state.product === 'sofa', parts = PARTS[state.product], fr = FRAME[frameOf()];
     const label = parts.find(([k]) => k === partOf())[1], f = FABRIC[fabricOf()];
     const set = (k, v) => { const e = r.querySelector(`[data-c-${k}]`); if (e) e.textContent = v; };
     // the part buttons match the product; the fabric row says which part it dresses
@@ -230,7 +252,10 @@ class Customizer {
       b.setAttribute('aria-pressed', String(b.dataset.cPart === partOf()));
     });
     setPressed(r, 'data-c-fabric', fabricOf());
-    set('fablabel', `${label} fabric`);
+    // each product offers its own finishes: timber and metal for the sofa, nylon for the chair
+    r.querySelectorAll('[data-c-frame]').forEach(b => { b.hidden = !b.dataset.cFor.split(' ').includes(state.product); });
+    setPressed(r, 'data-c-frame', frameOf());
+    set('fablabel', `${label} ${parts.find(([k]) => k === partOf())[3] === 'mesh' ? 'mesh' : 'fabric'}`);
     set('framelabel', sofaOn ? 'Legs' : 'Base and frame');
     set('name', `${label}: ${f.name} · ${fr.name} ${sofaOn ? 'legs' : 'base'}`);
     set('code', `${sofaOn ? 'SOF-2S' : 'CHR-ERG'}-${parts.map(([k]) => FABRIC[fabricOf(k)].code).join('')}-${fr.code}`);
@@ -247,7 +272,7 @@ class Customizer {
       else if (d.cPart) { state.part[state.product] = d.cPart; this.spec(); this.glow(d.cPart); }
       else if (d.cFabric) { fab[partOf()] = d.cFabric; this.restyle(partOf()); }
       else if (d.cAll != null) { const v = fabricOf(); Object.keys(fab).forEach(k => { fab[k] = v; this.restyle(k); }); }
-      else if (d.cFrame) { state.frame = d.cFrame; setPressed(r, 'data-c-frame', d.cFrame); this.refinish(); }
+      else if (d.cFrame) { state.frame[state.product] = d.cFrame; this.refinish(); }
     });
     // a click (not a drag) on the model picks the part under the pointer
     const cv = this.stage.renderer.domElement, ray = new THREE.Raycaster(), p = new THREE.Vector2(); let down;

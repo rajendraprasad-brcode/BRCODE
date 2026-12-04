@@ -352,7 +352,7 @@ def beam(name, p0, p1, s0, s1, mat, bevel=0.004):
         bm.faces.new((a_[i], b_[i], b_[(i + 1) % 4], a_[(i + 1) % 4]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     box_uv(bm, 2.0)
-    return link(name, bm, mat, smooth=False, mods=[('BEVEL', dict(width=bevel, segments=2, limit_method='ANGLE'))])
+    return link(name, bm, mat, smooth=False, mods=[('BEVEL', dict(width=bevel, segments=2, limit_method='ANGLE'))] if bevel else [])
 
 
 def capsule(name, r, length, mat, loc, seg=28, rings=13):
@@ -392,3 +392,39 @@ def extent(ob):
     """(min, max) of the mesh in local coordinates, per axis."""
     co = [v.co for v in ob.data.vertices]
     return [(min(c[a] for c in co), max(c[a] for c in co)) for a in range(3)]
+
+
+SKILLS = os.environ.get('BLENDER_SKILLS', r'C:/Users/brcod/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/rpm/29dc3831/fdc0d56e/plugin_012DTobose6s4WkV6uh8zEUD/skills')
+
+
+def skill(folder, module):
+    """Import a script from the Blender agent skills (e.g. skill('blender-hardsurface-modeling', 'apply_stack'))."""
+    import importlib, sys
+    path = os.path.join(SKILLS, folder, 'scripts')
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    return importlib.import_module(module)
+
+
+def tube(name, pts, r, mat, cyclic=False, res=1, per=6):
+    """A round cord through 3D points, smoothed as a Catmull-Rom curve (a frame rim, a spine, a lumbar loop)."""
+    P = [Vector(p) for p in pts]; n = len(P); out = []
+    segs = n if cyclic else n - 1
+    for i in range(segs):
+        p0 = P[(i - 1) % n] if (cyclic or i > 0) else P[0]
+        p1, p2 = P[i], P[(i + 1) % n]
+        p3 = P[(i + 2) % n] if (cyclic or i + 2 < n) else P[-1]
+        for s in range(per):
+            t = s / per; t2 = t * t; t3 = t2 * t
+            out.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3))
+    if not cyclic:
+        out.append(P[-1])
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'
+    cu.bevel_depth = r; cu.bevel_resolution = res; cu.use_fill_caps = True
+    sp = cu.splines.new('POLY'); sp.points.add(len(out) - 1)
+    for p, q in zip(sp.points, out):
+        p.co = (q.x, q.y, q.z, 1.0)
+    sp.use_cyclic_u = cyclic
+    ob = bpy.data.objects.new(name, cu); bpy.context.scene.collection.objects.link(ob)
+    ob.data.materials.append(mat)
+    return ob
