@@ -752,7 +752,8 @@ html.is-demo-open { overflow: hidden; }
   background: rgb(20 18 16 / .78); border: 1px solid rgb(255 255 255 / .14); color: var(--ink); font: 500 12px/1 var(--font-text); pointer-events: none;
   opacity: 0; transform: translateY(-4px); transition: opacity .35s ease, transform .35s ease; }
 .demo-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--p-accent); }
-.app.is-demo .demo-chip { opacity: 1; transform: none; }
+.app.is-demo .demo-chip, .est.is-demo .demo-chip { opacity: 1; transform: none; }
+.est > .demo-chip { left: auto; right: 16px; }
 .is-demo-press { animation: demo-press .7s ease; }
 @keyframes demo-press { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--p-accent) 70%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
 @media (prefers-reduced-motion: reduce) { .is-demo-press { animation: none; } }

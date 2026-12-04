@@ -9,6 +9,11 @@ const STEP = 2600, SETTLE = 1600;
 
 // each tour: the configurator, then the options it presses, in order (it loops while on screen)
 const TOURS = [
+  // the live space designer: open a floor, pick flats, step a floor down, back out, and again on another floor
+  ['[data-estate]', ['[data-est-floors] [data-floor="9"]', '[data-est-pins] [data-flat="A"]', '[data-est-pins] [data-flat="C"]',
+    '[data-est-card] [data-est-back]', '[data-est-step="-1"]', '[data-est-pins] [data-flat="B"]', '[data-est-card] [data-est-back]',
+    '[data-est-card] [data-est-back]', '[data-est-floors] [data-floor="4"]', '[data-est-pins] [data-flat="D"]',
+    '[data-est-card] [data-est-back]', '[data-est-card] [data-est-back]']],
   ['[data-wardrobe]', ['[data-w-finish="walnut"]', '[data-w-style="fluted"]', '[data-w-open]', '[data-w-inside="drawers"]', '[data-w-open]',
     '[data-w-finish="sage"]', '[data-w-handle="knob"]', '[data-w-style="shaker"]', '[data-w-handle="bar"]', '[data-w-finish="oak"]']],
   ['[data-kitchen]', ['[data-k-front="navy"]', '[data-k-top="oak"]', '[data-k-layout="island"]', '[data-k-handle="black"]',

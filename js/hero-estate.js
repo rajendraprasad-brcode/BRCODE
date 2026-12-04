@@ -376,6 +376,9 @@ class Estate {
       onFit: () => { if (this.mode === 'tower' && !st.tweens.size) this.setTowerPose(true); },
       groups: [
         { label: 'Floor', select: '[data-est-floors] button', when: () => root.dataset.mode !== 'walk' },
+        // on an open floor its four flats are options too, the chosen one lit like any other pick
+        { label: 'Flat', select: '[data-est-pins] button', when: () => root.dataset.mode === 'floor',
+          text: b => `${b.querySelector('b')?.textContent || b.dataset.flat} · ${b.dataset.status}` },
         { labelFrom: '[data-est-card] .est__title', select: '[data-est-card] button',
           text: b => b.getAttribute('aria-label') || b.textContent },
       ],
@@ -417,7 +420,7 @@ class Estate {
   // ---------- states
   async openFloor(i) {
     if (this.mode === 'walk') await this.leaveWalk();
-    this.floor = i; this.flat = null; this.mode = 'floor';
+    this.floor = i; this.pick = i; this.flat = null; this.mode = 'floor';
     this.stage.autoTurn = false;
     const fy = floorY(i);
     const from = this.floors.map(f => f.userData.lift), to = this.floors.map((f, j) => (j > i ? LIFT : 0));
@@ -548,15 +551,18 @@ class Estate {
     this.pins = r.querySelector('[data-est-pins]');
     this.render();
   }
+  // the floor the tower panel has selected: the last one opened (floor 08 at first), lit on the tower and in the panel
+  get picked() { return this.floor ?? this.pick ?? 7; }
   hoverFloor(i) {
     if (this.mode !== 'tower') return;
-    this.glasses.forEach((g, j) => (g.material.emissiveIntensity = j === i ? 0.35 : 0));
+    const lit = i ?? this.picked;
+    this.glasses.forEach((g, j) => (g.material.emissiveIntensity = j === lit ? (i == null ? 0.22 : 0.35) : 0));
     this.stage.wake();
   }
   render() {
     const r = this.root, card = r.querySelector('[data-est-card]');
     r.dataset.mode = this.mode;
-    r.querySelectorAll('[data-floor]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.floor === this.floor)));
+    r.querySelectorAll('[data-est-floors] [data-floor]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.floor === this.picked)));
     const free = (i) => FLATS.filter(f => statusOf(i, f.id) === 'available').length;
     const total = Array.from({ length: FLOORS }, (_, i) => free(i)).reduce((a, b) => a + b, 0);
     let crumb, title, body, actions;
@@ -564,7 +570,7 @@ class Estate {
       crumb = 'Live space designer · Sample tower · 12 floors';
       title = 'Pick a floor';
       body = `<p>${total} flats free. Drag to turn the tower, then open a floor.</p>`;
-      actions = `<button type="button" class="btn btn--primary btn--sm" data-floor="7">Open floor 08</button>`;
+      actions = `<button type="button" class="btn btn--primary btn--sm" data-floor="${this.picked}">Open floor ${pad(this.picked + 1)}</button>`;
     } else if (this.mode === 'floor' && !this.flat) {
       const n = this.floor + 1;
       crumb = `Tower · Floor ${pad(n)}`;
@@ -585,6 +591,7 @@ class Estate {
       body = `<p>Drag to look around. Tap a ring on the floor, or a room below, to walk there.</p>`;
       actions = `<div class="est__rooms">${(this.spots || []).map(x => `<button type="button" class="est__room" data-spot="${x.id}" aria-pressed="${x.id === here?.id}">${SHORT[x.id] || x.id}</button>`).join('')}</div><button type="button" class="btn btn--secondary btn--sm" data-est-back>Back to floor ${pad(n)}</button>`;
     }
+    if (this.mode === 'tower') this.hoverFloor(null);
     card.innerHTML = `<p class="est__crumb">${crumb}</p><p class="est__title">${title}</p>${body}<div class="est__actions">${actions}</div>`;
     // the flat pins on the open floor
     this.pins.innerHTML = '';
