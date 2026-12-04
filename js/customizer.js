@@ -52,7 +52,7 @@ const FRAME = {
   white: { name: 'White nylon', code: 'WH' },
 };
 const state = {
-  product: 'sofa', frame: { sofa: 'teak', chair: 'grey' },
+  product: 'chair', frame: { sofa: 'teak', chair: 'grey' },
   part: { sofa: 'seat', chair: 'seat' },
   fabric: { sofa: { body: 'suede', seat: 'suede', back: 'suede', bolster: 'suede' }, chair: { seat: 'navy', back: 'graphite' } },
 };
