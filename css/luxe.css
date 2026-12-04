@@ -159,7 +159,13 @@ main > section:not(.ground-inverse) .card.card--open, main > section:not(.ground
 .hero.hero--product .hero__head.hero__head--center > * { margin: 0; align-self: center; grid-column: auto; grid-row: auto; }
 .hero.hero--product .hero__head.hero__head--center .hero__eyebrow { margin: 0; }
 .hero.hero--product .hero__head.hero__head--center h1 { max-width: 22ch; margin: 0; font-size: clamp(2.6rem, 1.4rem + 3vw, 4.4rem); line-height: 1.04; }
-.hero.hero--product .hero__head.hero__head--center .hero__lead { max-width: 74ch; margin: 0; }
+.hero.hero--product .hero__head.hero__head--center .hero__lead { max-width: 64ch; margin: 0; text-wrap: balance; }
+/* the headline reads as two lines on a wide screen: the promise, then where and how fast */
+@media (min-width: 900px) {
+  .hero.hero--product .hero__head.hero__head--center h1 { max-width: none; font-size: clamp(2.6rem, 0.9rem + 3.1vw, 4rem); line-height: 1.08; }
+  .hero.hero--product .hero__head.hero__head--center h1 .hero__line { display: block; white-space: nowrap; }
+}
+@media (max-width: 899px) { .hero.hero--product .hero__head.hero__head--center h1 { text-wrap: balance; } }
 .hero.hero--product .hero__head.hero__head--center > .btn-row { justify-content: center; margin-top: var(--s-2); }
 .hero.hero--product .hero__head.hero__head--center + .hero__stage--live { margin-top: var(--s-5); min-height: 0; }
 @media (max-width: 767px) {
