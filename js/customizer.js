@@ -2,6 +2,27 @@
 // product, the fabric and the leg or base finish; fabric is a sheen material over a woven texture, so it
 // reads as cloth, not plastic. Drag to turn.
 import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, setPressed, hasWebGL, ui3d } from './stage.js';
+import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
+
+// the products modelled in Blender (blender/*.py), part by part: upholstery carries the material M_Fabric and
+// the legs or base M_Frame, which the customizer swaps for its own. Until a model has loaded (or if it fails),
+// the procedural stand-in below is shown.
+const GLB = { sofa: 'models/sofa.glb' };
+const gltf = new GLTFLoader(), loading = {};
+const loadModel = key => (loading[key] ??= gltf.loadAsync(GLB[key]).then(g => g.scene)
+  .catch(err => { console.warn(`customizer: ${GLB[key]} did not load; the stand-in stays`, err); return null; }));
+function dress(src, fab, frm) {
+  const g = src.clone(true);
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    const n = o.material?.name || '';
+    if (n.startsWith('M_Fabric')) o.material = fab; else if (n.startsWith('M_Frame')) o.material = frm;
+    o.castShadow = true; o.receiveShadow = true;
+  });
+  const s = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
+  g.userData = { w: s.x, h: s.y, d: s.z };
+  return g;
+}
 
 const FABRIC = {
   linen:  { name: 'Stone grey linen', code: 'LIN', color: '#8f8b85', sheen: '#d8d2c8' },
@@ -116,7 +137,13 @@ class Customizer {
     st.autoTurn = !reduce;
     st.resizers.add(() => this.fit(true));
     st.addPause('the turning product');
+    this.glb = {};
     this.rebuild(); this.fit(true); this.wire();
+    for (const key of Object.keys(GLB)) loadModel(key).then(scene => {
+      if (!scene) return;
+      this.glb[key] = scene;
+      if (state.product === key) { this.rebuild(); this.fit(true); }
+    });
     // product, fabric and legs float in the scene on a uikit panel at the left, as on the wardrobe
     ui3d(st, root, {
       place: 'left', width: 292, tilt: 8, shift: 160, title: '[data-c-crumb]', onFit: () => this.fit(true),
@@ -131,7 +158,8 @@ class Customizer {
   rebuild() {
     this.pivot.clear();
     const fab = fabricMat(state.fabric), frm = frameMat(state.frame);
-    this.model = state.product === 'sofa' ? sofa(fab, frm) : chair(fab, frm);
+    const glb = this.glb?.[state.product];
+    this.model = glb ? dress(glb, fab, frm) : state.product === 'sofa' ? sofa(fab, frm) : chair(fab, frm);
     this.pivot.add(this.model);
     const u = this.model.userData; this.shadow.scale.set(u.w + 0.5, u.d + 0.4, 1);
     this.spec(); this.stage.wake();
