@@ -7,7 +7,7 @@ import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
 // the products modelled in Blender (blender/*.py), part by part: upholstery carries the material M_Fabric and
 // the legs or base M_Frame, which the customizer swaps for its own. Until a model has loaded (or if it fails),
 // the procedural stand-in below is shown.
-const GLB = { sofa: 'models/sofa.glb' };
+const GLB = { sofa: 'models/sofa.glb', chair: 'models/chair.glb' };
 const gltf = new GLTFLoader(), loading = {};
 const loadModel = key => (loading[key] ??= gltf.loadAsync(GLB[key]).then(g => g.scene)
   .catch(err => { console.warn(`customizer: ${GLB[key]} did not load; the stand-in stays`, err); return null; }));
