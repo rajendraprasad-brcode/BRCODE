@@ -208,7 +208,7 @@ def seam(name, ob, idx, axis, r, mat):
     cx = sum(c[o[0]] for c in co) / len(co); cy = sum(c[o[1]] for c in co) / len(co)
     co.sort(key=lambda c: math.atan2(c[o[1]] - cy, c[o[0]] - cx))
     cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'
-    cu.bevel_depth = r; cu.bevel_resolution = 2; cu.use_fill_caps = False
+    cu.bevel_depth = r; cu.bevel_resolution = 1; cu.use_fill_caps = False
     sp = cu.splines.new('POLY'); sp.points.add(len(co) - 1)
     for p, c in zip(sp.points, co):
         p.co = (c.x, c.y, c.z, 1.0)
@@ -255,3 +255,140 @@ def export_draco(path):
             me = ob.evaluated_get(dg).to_mesh()
             tris += sum(len(p.vertices) - 2 for p in me.polygons)
     return tris
+
+
+# ---------- shaped upholstery and timber: smooth profiles instead of boxes ----------
+
+def spline2d(ctrl, per=8):
+    """A closed Catmull-Rom curve through 2D control points, `per` samples between each pair."""
+    n = len(ctrl); out = []
+    for i in range(n):
+        p0, p1, p2, p3 = [Vector(ctrl[(i + k) % n]) for k in (-1, 0, 1, 2)]
+        for s in range(per):
+            t = s / per; t2 = t * t; t3 = t2 * t
+            out.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3))
+    return out
+
+
+def offset2d(pts, o):
+    """Move every point of a closed 2D outline `o` inwards (negative: outwards) along its normal."""
+    n = len(pts)
+    s = 1 if sum(pts[i].x * pts[(i + 1) % n].y - pts[(i + 1) % n].x * pts[i].y for i in range(n)) > 0 else -1
+    out = []
+    for i in range(n):
+        d1 = (pts[i] - pts[i - 1]).normalized(); d2 = (pts[(i + 1) % n] - pts[i]).normalized()
+        m = Vector((-d1.y - d2.y, d1.x + d2.x)) * s
+        out.append(pts[i] + m.normalized() * o)
+    return out
+
+
+def _put(p, w, axis):
+    return (p.x, w, p.y) if axis == 'Y' else (w, p.x, p.y)
+
+
+def profile_solid(name, ctrl, axis, a0, a1, mat, r=0.02, per=8, steps=4, loops=3, ends=(True, True),
+                  pipe_r=0.0, pipe_ends=(True, False)):
+    """An upholstered part drawn as its cross-section (a closed outline in the plane across `axis`) carried
+    from a0 to a1 along `axis` ('Y': outline in x,z; 'X': outline in y,z). Rounded ends wrap the cover round
+    the outline like a sewn front panel; pipe_r adds a welt cord on that seam. Origin at the world origin."""
+    pts = spline2d(ctrl, per)
+    rings = []                                   # (position along the axis, inward offset)
+    if ends[0]:
+        for k in range(steps + 1):
+            f = (math.pi / 2) * (1 - k / steps)
+            rings.append((a0 + r * (1 - math.sin(f)), r * (1 - math.cos(f))))
+    else:
+        rings.append((a0, 0.0))
+    b0, b1 = a0 + (r if ends[0] else 0), a1 - (r if ends[1] else 0)
+    for k in range(1, loops + 1):
+        rings.append((b0 + (b1 - b0) * k / (loops + 1), 0.0))
+    if ends[1]:
+        for k in range(steps + 1):
+            f = (math.pi / 2) * k / steps
+            rings.append((a1 - r * (1 - math.sin(f)), r * (1 - math.cos(f))))
+    else:
+        rings.append((a1, 0.0))
+    bm = bmesh.new(); vs = []
+    for w, off in rings:
+        vs.append([bm.verts.new(_put(p, w, axis)) for p in (offset2d(pts, off) if off else pts)])
+    n = len(pts)
+    for a, b in zip(vs, vs[1:]):
+        for i in range(n):
+            bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    bm.faces.new(vs[0]); bm.faces.new(vs[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    box_uv(bm, 2.0)
+    ob = link(name, bm, mat)
+    if pipe_r:
+        f = math.pi / 4
+        for k, (on, at, sg) in enumerate(((pipe_ends[0], a0, 1), (pipe_ends[1], a1, -1))):
+            if not on:
+                continue
+            w = at + sg * r * (1 - math.sin(f))
+            ring = offset2d(pts, r * (1 - math.cos(f)) - pipe_r * 0.5)
+            cu = bpy.data.curves.new(f'{name}_Piping{k + 1}', 'CURVE'); cu.dimensions = '3D'
+            cu.bevel_depth = pipe_r; cu.bevel_resolution = 1; cu.use_fill_caps = False
+            sp = cu.splines.new('POLY'); sp.points.add(len(ring) - 1)
+            for p, q in zip(sp.points, ring):
+                p.co = (*_put(q, w, axis), 1.0)
+            sp.use_cyclic_u = True
+            pc = bpy.data.objects.new(cu.name, cu); bpy.context.scene.collection.objects.link(pc)
+            pc.data.materials.append(mat); pc.parent = ob
+    return ob
+
+
+def beam(name, p0, p1, s0, s1, mat, bevel=0.004):
+    """A timber member from p0 to p1, section s0 = (across, through) at p0 tapering to s1 at p1 (a splayed,
+    tapered leg, a rail, a strip). Horizontal members keep `across` vertical; upright ones keep it along x."""
+    p0, p1 = Vector(p0), Vector(p1); t = (p1 - p0).normalized()
+    a = Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0))
+    u = (a - t * a.dot(t)).normalized(); v = t.cross(u)
+    bm = bmesh.new(); ring = []
+    for p, (su, sv) in ((p0, s0), (p1, s1)):
+        ring.append([bm.verts.new(p + u * (su / 2) * i + v * (sv / 2) * j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    a_, b_ = ring
+    bm.faces.new(a_); bm.faces.new(b_[::-1])
+    for i in range(4):
+        bm.faces.new((a_[i], b_[i], b_[(i + 1) % 4], a_[(i + 1) % 4]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    box_uv(bm, 2.0)
+    return link(name, bm, mat, smooth=False, mods=[('BEVEL', dict(width=bevel, segments=2, limit_method='ANGLE'))])
+
+
+def capsule(name, r, length, mat, loc, seg=28, rings=13):
+    """A bolster roll along y: a cylinder with domed ends, origin at its centre."""
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=r)
+    for v in bm.verts:
+        x, y, z = v.co
+        z = z * 0.7 + math.copysign(length / 2 - r * 0.7, z)
+        v.co = Vector((x, z, -y))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if bm.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    box_uv(bm, 2.0)
+    return link(name, bm, mat, loc)
+
+
+def channels(ob, xs, depth=0.01, sigma=0.011, margin=0.06):
+    """Channel stitching: soft vertical grooves pressed into a cushion's front (-y) face at local x in `xs`,
+    fading out towards its top and bottom seams."""
+    me = ob.data
+    zs = [v.co.z for v in me.vertices]; z0, z1 = min(zs), max(zs)
+    moves = []
+    for v in me.vertices:
+        n = v.normal
+        if n.y > -0.6:
+            continue
+        g = sum(math.exp(-((v.co.x - x) ** 2) / (2 * sigma ** 2)) for x in xs)
+        f = max(0.0, min(1.0, (v.co.z - z0) / margin, (z1 - v.co.z) / margin))
+        moves.append((v.index, n.copy() * (-depth * g * f)))
+    for i, d in moves:
+        me.vertices[i].co += d
+    me.update()
+
+
+def extent(ob):
+    """(min, max) of the mesh in local coordinates, per axis."""
+    co = [v.co for v in ob.data.vertices]
+    return [(min(c[a] for c in co), max(c[a] for c in co)) for a in range(3)]

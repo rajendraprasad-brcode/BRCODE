@@ -1,71 +1,91 @@
-# BR Code.ai: a modern three-seat sofa for the website's 3D customizer, modelled for realism.
+# BR Code.ai: a two-seat sofa with flared, rolled arms on a timber frame, for the website's 3D customizer.
 # Run: blender --background --python blender/sofa.py   (writes models/sofa.glb, Draco-compressed)
 #
-# The loose cushions are boxes of cloth inflated with Blender's cloth simulation, so they crown, round off and
-# crease like real filled covers; the piping is traced through each cushion's own seam after it has filled.
-# The frame (base, track arms, back) is tight upholstery; the legs are splayed, tapered timber.
+# Shaped like a real upholstered piece, not from boxes:
+#   - the arms are drawn as their cross-section (straight inside, rolling outward at the top, curling under,
+#     then slanting back in to the frame) and carried front to back, with a sewn front panel and piping;
+#   - the back is a rounded upholstered panel, the deck slopes back under the seat cushions;
+#   - the loose cushions are boxes of cloth inflated with Blender's cloth simulation, piped on their seams;
+#     the back cushions carry channel stitching on their inner halves;
+#   - a bolster roll sits at the back of each arm;
+#   - the timber frame: splayed, tapered square legs, a rail round the base and a strip up each arm front.
 #
 # Segments, each on its own material so the customizer can dress it separately:
-#   M_Body         Sofa_Base, Sofa_Arm_L/R, Sofa_Back
-#   M_Seat         Sofa_Seat_1..3 (+ their piping)
-#   M_BackCushion  Sofa_BackCushion_1..3 (+ their piping)
-#   M_Pillow       Sofa_Pillow_1..2 (+ their piping)
-#   M_Legs         Sofa_Leg_FL/FR/BL/BR
+#   M_Body         Sofa_Arm_L/R (+ piping), Sofa_Deck, Sofa_Back
+#   M_Seat         Sofa_Seat_1..2 (+ piping)
+#   M_BackCushion  Sofa_BackCushion_1..2 (+ piping)
+#   M_Bolster      Sofa_Bolster_L/R
+#   M_Legs         Sofa_Leg_*, Sofa_Rail_*, Sofa_ArmStrip_L/R
 import bpy, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import reset, material, soft_box, taper, cushion, bottom, export_draco
+from common import reset, material, profile_solid, beam, capsule, cushion, channels, extent, export_draco
 
 reset()
-BODY = material('M_Body', (0.56, 0.54, 0.52), rough=0.9)
-SEAT = material('M_Seat', (0.56, 0.54, 0.52), rough=0.9)
-BACK = material('M_BackCushion', (0.56, 0.54, 0.52), rough=0.9)
-PILL = material('M_Pillow', (0.66, 0.33, 0.18), rough=0.9)
-LEGS = material('M_Legs', (0.45, 0.3, 0.18), rough=0.5)
+BODY = material('M_Body', (0.62, 0.53, 0.42), rough=0.95)
+SEAT = material('M_Seat', (0.62, 0.53, 0.42), rough=0.95)
+BACK = material('M_BackCushion', (0.62, 0.53, 0.42), rough=0.95)
+BOLS = material('M_Bolster', (0.62, 0.53, 0.42), rough=0.95)
+WOOD = material('M_Legs', (0.42, 0.24, 0.12), rough=0.45)
 
-W, D = 2.3, 1.0             # overall width and depth
-LEG = 0.14                  # leg height
-ARM_W, BACK_D = 0.22, 0.2
-BASE_H = 0.19
-SEAT_Z = LEG + BASE_H       # top of the base
-IN_W = W - 2 * ARM_W        # the seat between the arms
+Z0 = 0.17                    # underside of the upholstery, on the timber rail
+FRONT, REAR = -0.475, 0.47   # the arms' front and back
+DECK = 0.31                  # top of the deck the seat cushions rest on
 report = []
 
-# legs: tapered timber, splayed a little out from each corner
-for tag, sx, sy in (('FL', -1, -1), ('FR', 1, -1), ('BL', -1, 1), ('BR', 1, 1)):
-    taper(f'Sofa_Leg_{tag}', 0.024, 0.014, LEG + 0.01, LEGS, seg=28,
-          loc=(sx * (W / 2 - 0.14), sy * (D / 2 - 0.13), LEG + 0.01), rot=(0.12 * sy, -0.12 * sx, 0))
-
-# the frame: a tight base, two track arms with a soft crown, the back behind the cushions
-soft_box('Sofa_Base', IN_W + 0.04, D - 0.02, BASE_H, BODY, side=0.006, bevel=0.03, cuts=8, loc=(0, 0.01, LEG))
+# the arms: the right arm's cross-section in (x, z); the left is its mirror
+ARM = [(0.80, Z0), (0.80, 0.30), (0.80, 0.45), (0.805, 0.56), (0.83, 0.625), (0.89, 0.665), (0.97, 0.677),
+       (1.035, 0.662), (1.065, 0.627), (1.055, 0.592), (1.02, 0.576), (0.995, 0.55), (0.975, 0.45),
+       (0.957, 0.32), (0.942, Z0), (0.87, Z0 - 0.002)]
 for tag, sx in (('L', -1), ('R', 1)):
-    soft_box(f'Sofa_Arm_{tag}', ARM_W, D, 0.47, BODY, puff=0.025, side=0.012, bevel=0.085, cuts=9,
-             loc=(sx * (W / 2 - ARM_W / 2), 0, LEG))
-soft_box('Sofa_Back', IN_W + 0.04, BACK_D, 0.46, BODY, puff=0.012, side=0.012, bevel=0.07, cuts=9,
-         loc=(0, D / 2 - BACK_D / 2, SEAT_Z))
+    pts = [(sx * x, z) for x, z in ARM]
+    profile_solid(f'Sofa_Arm_{tag}', pts, 'Y', FRONT, REAR, BODY, r=0.022, per=6, loops=4, pipe_r=0.006)
 
-# three seat cushions: filled, crowned on top, piping round the top and bottom seams
-SW, SD, SH = IN_W / 3 - 0.05, D - BACK_D - 0.06, 0.16
-SEAT_TOP = SEAT_Z - 0.014 + 0.2   # the seat's top once filled (the cushions grow about 4 cm)
-for i in range(3):
-    ob = cushion(f'Sofa_Seat_{i + 1}', SW, SD, SH, SEAT, pressure=0.2, seam_axis=2, bending=0.35)
-    ob.location = (-IN_W / 3 + i * IN_W / 3, -D / 2 + SD / 2 + 0.005, SEAT_Z - bottom(ob) - 0.014)
-    report.append(f'{ob.name} {tuple(round(x, 3) for x in ob.dimensions)}')
+# the deck under the seat cushions: its front leans back towards the floor
+profile_solid('Sofa_Deck', [(-0.44, Z0), (-0.463, 0.27), (-0.458, 0.302), (-0.41, DECK), (0.0, DECK),
+                            (0.30, DECK), (0.30, Z0), (0.0, Z0)],
+              'X', -0.82, 0.82, BODY, per=5, loops=2, ends=(False, False))
 
-# three back cushions: plumper, leaning back against the frame
-BH, BD = 0.5, 0.22
-for i in range(3):
-    ob = cushion(f'Sofa_BackCushion_{i + 1}', SW + 0.01, BD, BH, BACK, pressure=0.3, seam_axis=1, bending=0.3)
-    ob.rotation_euler = (-0.22, 0, 0)
-    ob.location = (-IN_W / 3 + i * IN_W / 3, D / 2 - BACK_D - BD / 2 + 0.04, SEAT_TOP + BH / 2 - 0.04)
-    report.append(f'{ob.name} {tuple(round(x, 3) for x in ob.dimensions)}')
+# the back: a rounded upholstered panel across the full width, behind the cushions
+profile_solid('Sofa_Back', [(0.27, 0.30), (0.285, 0.55), (0.30, 0.74), (0.33, 0.795), (0.40, 0.815),
+                            (0.455, 0.795), (0.48, 0.74), (0.48, 0.45), (0.475, 0.165), (0.37, 0.165)],
+              'X', -0.925, 0.925, BODY, r=0.025, per=6, loops=4)
 
-# two throw pillows, one in each corner: thin covers blown up hard, so the seams pinch
-for k, sx in enumerate((-1, 1)):
-    ob = cushion(f'Sofa_Pillow_{k + 1}', 0.46, 0.06, 0.46, PILL, pressure=0.6, seam_axis=1, bending=0.2,
-                 piping_r=0.005, step=0.018, frames=18)
-    ob.rotation_euler = (-0.32, 0, sx * -0.38)
-    ob.location = (sx * (IN_W / 2 - 0.25), D / 2 - BACK_D - 0.28, SEAT_TOP + 0.235)
-    report.append(f'{ob.name} {tuple(round(x, 3) for x in ob.dimensions)}')
+# two seat cushions, filled and piped top and bottom
+seat_top = 0
+for i, sx in enumerate((-1, 1)):
+    ob = cushion(f'Sofa_Seat_{i + 1}', 0.74, 0.64, 0.13, SEAT, pressure=0.2, seam_axis=2, bending=0.35,
+                 step=0.028, subsurf=0)
+    (x0, x1), (y0, y1), (z0, z1) = extent(ob)
+    ob.location = (sx * 0.4, -0.462 - y0, DECK - z0 - 0.008)
+    seat_top = max(seat_top, ob.location.z + z1)
+    report.append(f'{ob.name} {round(x1 - x0, 3)} x {round(y1 - y0, 3)} x {round(z1 - z0, 3)}')
+
+# two back cushions, leaning on the back, channel-stitched on their inner halves
+LEAN = 0.2
+for i, sx in enumerate((-1, 1)):
+    ob = cushion(f'Sofa_BackCushion_{i + 1}', 0.74, 0.16, 0.56, BACK, pressure=0.3, seam_axis=1, bending=0.3,
+                 step=0.02, subsurf=0, piping_r=0.005)
+    channels(ob, [-sx * (0.05 + 0.065 * k) for k in range(5)])
+    (x0, x1), (y0, y1), (z0, z1) = extent(ob)
+    h, d = z1 - z0, y1 - y0
+    ob.rotation_euler = (-LEAN, 0, 0)
+    ob.location = (sx * 0.4, 0.27 - d / 2 - 0.035, seat_top + h / 2 * math.cos(LEAN) - 0.03)
+    report.append(f'{ob.name} {round(x1 - x0, 3)} x {round(d, 3)} x {round(h, 3)}')
+
+# a bolster roll on the back of each arm
+for tag, sx in (('L', -1), ('R', 1)):
+    capsule(f'Sofa_Bolster_{tag}', 0.065, 0.22, BOLS, loc=(sx * 0.955, 0.155, 0.737))
+
+# the timber frame: splayed, tapered square legs, a rail round the base, a strip up each arm front
+for tag, sx, sy in (('FL', -1, -1), ('FR', 1, -1), ('BL', -1, 1), ('BR', 1, 1)):
+    beam(f'Sofa_Leg_{tag}', (sx * 0.915, sy * 0.425, 0.172), (sx * 0.965, sy * 0.46, 0.0052),
+         (0.05, 0.05), (0.03, 0.03), WOOD)
+for tag, sy in (('Front', -1), ('Back', 1)):
+    beam(f'Sofa_Rail_{tag}', (-0.952, sy * 0.44, 0.15), (0.952, sy * 0.44, 0.15), (0.045, 0.03), (0.045, 0.03), WOOD)
+for tag, sx in (('L', -1), ('R', 1)):
+    beam(f'Sofa_Rail_{tag}', (sx * 0.925, -0.44, 0.149), (sx * 0.925, 0.44, 0.149), (0.041, 0.028), (0.041, 0.028), WOOD)
+    beam(f'Sofa_ArmStrip_{tag}', (sx * 0.928, -0.484, 0.165), (sx * 0.98, -0.484, 0.555),
+         (0.036, 0.028), (0.032, 0.028), WOOD)
 
 out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'models', 'sofa.glb')
 tris = export_draco(out)

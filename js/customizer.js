@@ -1,5 +1,5 @@
 // BR Code.ai 3D customizer: a modern sofa and an office chair in studio light, modelled in Blender (blender/*.py).
-// Each product is split into segments (the sofa's body, seat cushions, back cushions and pillows; the chair's
+// Each product is split into segments (the sofa's body, seat cushions, back cushions and bolsters; the chair's
 // seat and back) and every segment takes its own fabric: pick a part in the panel or click it on the model, then
 // a fabric. The legs or base take a finish. Fabric is a sheen material over a woven texture, so it reads as cloth.
 import { THREE, Stage, reduce, rbox, at, woodTexture, contactShadow, setPressed, hasWebGL, ui3d } from './stage.js';
@@ -10,7 +10,7 @@ import { DRACOLoader } from './vendor/addons/loaders/DRACOLoader.js';
 // until a model has loaded (or if it fails) the procedural stand-in further down is shown
 const GLB = { sofa: 'models/sofa.glb', chair: 'models/chair.glb' };
 const PARTS = {
-  sofa: [['body', 'Body', 'M_Body'], ['seat', 'Seat cushions', 'M_Seat'], ['back', 'Back cushions', 'M_BackCushion'], ['pillow', 'Pillows', 'M_Pillow']],
+  sofa: [['body', 'Body', 'M_Body'], ['seat', 'Seat cushions', 'M_Seat'], ['back', 'Back cushions', 'M_BackCushion'], ['bolster', 'Bolsters', 'M_Bolster']],
   chair: [['seat', 'Seat', 'M_Seat'], ['back', 'Back and headrest', 'M_Back']],
 };
 const FRAME_MATS = ['M_Legs', 'M_Frame'];
@@ -34,6 +34,7 @@ function dress(src, product, mats, frm) {
 }
 
 const FABRIC = {
+  suede:  { name: 'Sand suede',       code: 'S', color: '#a38a6c', sheen: '#e6d3ba' },
   linen:  { name: 'Stone grey linen', code: 'L', color: '#8f8b85', sheen: '#d8d2c8' },
   boucle: { name: 'Ember bouclé',     code: 'B', color: '#a9532f', sheen: '#f0b08a' },
   velvet: { name: 'Olive velvet',     code: 'V', color: '#566246', sheen: '#b9c79a' },
@@ -44,11 +45,12 @@ const FRAME = {
   black: { name: 'Black', code: 'BK' },
   brass: { name: 'Brass', code: 'BR' },
   oak:   { name: 'Oak',   code: 'OK' },
+  teak:  { name: 'Teak',  code: 'TK' },
 };
 const state = {
-  product: 'sofa', frame: 'oak',
+  product: 'sofa', frame: 'teak',
   part: { sofa: 'seat', chair: 'seat' },
-  fabric: { sofa: { body: 'linen', seat: 'linen', back: 'linen', pillow: 'boucle' }, chair: { seat: 'wool', back: 'wool' } },
+  fabric: { sofa: { body: 'suede', seat: 'suede', back: 'suede', bolster: 'suede' }, chair: { seat: 'wool', back: 'wool' } },
 };
 const partOf = () => state.part[state.product];
 const fabricOf = (part = partOf()) => state.fabric[state.product][part];
@@ -68,8 +70,9 @@ const fabricMat = key => {
   const f = FABRIC[key];
   return new THREE.MeshPhysicalMaterial({ color: f.color, map: WEAVE, roughness: 0.9, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color(f.sheen).multiplyScalar(0.55), bumpMap: WEAVE, bumpScale: 0.8 });
 };
-let oakTex;
+let oakTex, teakTex;
 const frameMat = key => {
+  if (key === 'teak') { teakTex ||= woodTexture({ base: '#9a5b2e', dark: '#5e3419' }); return new THREE.MeshStandardMaterial({ map: teakTex, roughness: 0.4 }); }
   if (key === 'brass') return new THREE.MeshStandardMaterial({ color: '#c79a5c', metalness: 1, roughness: 0.25 });
   if (key === 'oak') { oakTex ||= woodTexture({ base: '#c49a6c', dark: '#8f6741' }); return new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.45 }); }
   return new THREE.MeshStandardMaterial({ color: '#1a1a1a', metalness: 0.5, roughness: 0.35 });
@@ -230,10 +233,10 @@ class Customizer {
     set('fablabel', `${label} fabric`);
     set('framelabel', sofaOn ? 'Legs' : 'Base and frame');
     set('name', `${label}: ${f.name} · ${fr.name} ${sofaOn ? 'legs' : 'base'}`);
-    set('code', `${sofaOn ? 'SOF-3S' : 'CHR-ERG'}-${parts.map(([k]) => FABRIC[fabricOf(k)].code).join('')}-${fr.code}`);
-    set('crumb', sofaOn ? 'Living · Sofas · Three-seater' : 'Office · Chairs · Ergonomic');
+    set('code', `${sofaOn ? 'SOF-2S' : 'CHR-ERG'}-${parts.map(([k]) => FABRIC[fabricOf(k)].code).join('')}-${fr.code}`);
+    set('crumb', sofaOn ? 'Living · Sofas · Two-seater' : 'Office · Chairs · Ergonomic');
     const all = parts.map(([k, l]) => `${l.toLowerCase()} in ${FABRIC[fabricOf(k)].name.toLowerCase()}`).join(', ');
-    this.stage.el.setAttribute('aria-label', `${sofaOn ? 'A modern three-seat sofa' : 'An ergonomic office chair'}: ${all}, with a ${fr.name.toLowerCase()} ${sofaOn ? 'legs' : 'base'}; drag to turn it, click a part to choose it`);
+    this.stage.el.setAttribute('aria-label', `${sofaOn ? 'A two-seat sofa with rolled arms' : 'An ergonomic office chair'}: ${all}, with a ${fr.name.toLowerCase()} ${sofaOn ? 'legs' : 'base'}; drag to turn it, click a part to choose it`);
   }
   wire() {
     const r = this.root;
