@@ -9,11 +9,13 @@ const STEP = 2600, SETTLE = 1600;
 
 // each tour: the configurator, then the options it presses, in order (it loops while on screen)
 const TOURS = [
-  // the live space designer: open a floor, pick flats, step a floor down, back out, and again on another floor
-  ['[data-estate]', ['[data-est-floors] [data-floor="9"]', '[data-est-pins] [data-flat="A"]', '[data-est-pins] [data-flat="C"]',
-    '[data-est-card] [data-est-back]', '[data-est-step="-1"]', '[data-est-pins] [data-flat="B"]', '[data-est-card] [data-est-back]',
-    '[data-est-card] [data-est-back]', '[data-est-floors] [data-floor="4"]', '[data-est-pins] [data-flat="D"]',
-    '[data-est-card] [data-est-back]', '[data-est-card] [data-est-back]']],
+  // the live space designer: open a floor, pick flats, walk through one room by room, back out to the tower,
+  // then another floor and flat. [selector, ms] holds a step longer (the walk loads its panoramas, each room settles)
+  ['[data-estate]', ['[data-est-floors] [data-floor="9"]', '[data-est-pins] [data-flat="C"]', '[data-est-pins] [data-flat="A"]',
+    ['[data-est-card] [data-est-walk]', 4200], ['[data-est-card] [data-spot="dining"]', 3400], ['[data-est-card] [data-spot="kitchen"]', 3400],
+    ['[data-est-card] [data-spot="bedroom"]', 3400], ['[data-est-card] [data-spot="balcony"]', 3400], ['[data-est-card] [data-spot="living"]', 3400],
+    '[data-est-card] [data-est-back]', '[data-est-card] [data-est-back]', '[data-est-card] [data-est-back]',
+    '[data-est-floors] [data-floor="4"]', '[data-est-pins] [data-flat="D"]', '[data-est-card] [data-est-back]', '[data-est-card] [data-est-back]']],
   ['[data-wardrobe]', ['[data-w-finish="walnut"]', '[data-w-style="fluted"]', '[data-w-open]', '[data-w-inside="drawers"]', '[data-w-open]',
     '[data-w-finish="sage"]', '[data-w-handle="knob"]', '[data-w-style="shaker"]', '[data-w-handle="bar"]', '[data-w-finish="oak"]']],
   ['[data-kitchen]', ['[data-k-front="navy"]', '[data-k-top="oak"]', '[data-k-layout="island"]', '[data-k-handle="black"]',
@@ -44,13 +46,16 @@ function init() {
     let k = 0, timer = 0, seen = 0, booted = false, onScreen = false;
     const press = () => {
       timer = 0; if (stopped || !onScreen) return;
-      let b = null;
-      for (let n = 0; n < steps.length && !b; n++) { const c = app.querySelector(steps[k]); k = (k + 1) % steps.length; if (c && !c.hidden) b = c; }
+      let b = null, wait = STEP;
+      for (let n = 0; n < steps.length && !b; n++) {
+        const [sel, ms] = Array.isArray(steps[k]) ? steps[k] : [steps[k], STEP];
+        const c = app.querySelector(sel); k = (k + 1) % steps.length; if (c && !c.hidden) { b = c; wait = ms; }
+      }
       if (b) {
         b.classList.add('is-demo-press'); setTimeout(() => b.classList.remove('is-demo-press'), 700);
         b.click();
       }
-      timer = setTimeout(press, STEP);
+      timer = setTimeout(press, wait);
     };
     const t = {
       stop() { clearTimeout(timer); timer = 0; clearTimeout(seen); app.classList.remove('is-demo'); },
