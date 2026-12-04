@@ -141,6 +141,16 @@ main > section:not(.ground-inverse) .card.card--open, main > section:not(.ground
 /* the scroll choreography: the hero's text drifts up and fades as the page scrolls (js/luxe.js sets --hs, 0 to 1); the stage keeps its size */
 .hero .hero__head { transform: translate3d(0, calc(var(--hs, 0) * -60px), 0); opacity: calc(1 - var(--hs, 0) * 1.1); }
 
+/* the phone and tablet menu: the sheet and its buttons are fixed to the screen, but the bar's frosted blur makes the bar
+   their frame (a backdrop-filter holds fixed children), so they shrank into the pill over the page. While the menu is
+   open the bar drops the blur and turns solid, and the sheet covers the screen under it. */
+@media (max-width: 1023px) {
+  .nav.is-open .nav__bar { -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--bevel) border-box; }
+  .nav.is-open .nav__links { top: 0; padding-top: calc(var(--nav) + var(--s-4)); z-index: 1; background: #070709; }
+  .nav.is-open :is(.nav__logo, .nav__toggle) { position: relative; z-index: 2; }
+  .nav.is-open .nav__menu .menu-card { color: var(--ink); padding: var(--s-3) var(--s-4); border-radius: var(--r-md, 12px); }
+}
 @media (max-width: 767px) {
   .nav .nav__bar { margin-top: 8px; height: calc(100% - 8px); padding-inline: 14px; }
   .lux-top { right: 14px; bottom: 84px; width: 46px; height: 46px; }
