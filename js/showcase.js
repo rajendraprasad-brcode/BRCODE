@@ -62,8 +62,8 @@ function init() {
     const dx = Math.abs(e.clientX - t0.x), dy = Math.abs(e.clientY - t0.y);
     if (dx > 12 && dx > dy) { t0 = null; stopAll(); } else if (dy > 12) t0 = null;
   }, { capture: true, passive: true });
-  // folding the phone's option sheet only makes room to watch
-  addEventListener('click', e => { if (e.isTrusted && !e.target.closest?.('.sheet-toggle')) stopAll(); }, { capture: true });
+  // folding the phone's option sheet or opening the view full screen only makes room to watch
+  addEventListener('click', e => { if (e.isTrusted && !e.target.closest?.('.sheet-toggle, .full-toggle')) stopAll(); }, { capture: true });
   addEventListener('keydown', e => { if (e.isTrusted && !SCROLL_KEYS.has(e.key)) stopAll(); }, { capture: true });
 
   for (const [sel, steps] of TOURS) {

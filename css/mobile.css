@@ -1,7 +1,7 @@
 /* BR Code.ai on a phone (below 640px): the tower and every configurator open as one immersive, full-width 3D view
    with their options in a frosted sheet floating over its lower part (js/mobile.js lifts the model above the sheet
    and adds the sheet's fold button). Desktop and tablet are untouched. */
-.sheet-toggle { display: none; }
+.sheet-toggle, .full-toggle { display: none; }
 
 @media (max-width: 639px) {
   /* ---------- the configurators: the 3D view fills the frame, edge to edge */
@@ -104,4 +104,31 @@
   .est .loop-pause { top: 74px; left: 12px; right: auto; bottom: auto; }
   .est[data-mode="walk"] { border-radius: 0; }
   .est[data-mode="walk"] > .demo-chip, .est[data-mode="walk"] .loop-pause { top: 12px; }
+
+  /* ---------- full screen (js/mobile.js): the tool covers the whole screen over the page, and leaves it from its
+     Exit button, Esc or the phone's back gesture */
+  .full-toggle {
+    position: absolute; z-index: 6; top: 12px; right: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-width: 40px; height: 40px; padding: 0 10px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgb(255 255 255 / .18); background: rgb(17 15 13 / .72); color: var(--ink); font: 500 13px/1 var(--font-text);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 16px -8px rgb(0 0 0 / .8);
+  }
+  .full-toggle svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .is-full .full-toggle { padding: 0 14px 0 12px; background: var(--p-ink); color: var(--p-bg); border-color: transparent; }
+  .app.ui .loop-pause { right: 60px; top: 16px; }
+  .app.ui.is-full .loop-pause { right: 12px; top: 64px; }
+  .est .full-toggle { top: 72px; }
+  .est > .demo-chip { right: 60px; }
+  .is-full .est > .demo-chip { top: 120px; right: 12px; }
+  .est[data-mode="walk"] .full-toggle { top: 12px; }
+  .is-full .est[data-mode="walk"] > .demo-chip { top: 60px; }
+
+  .app.ui.is-full, .hero__stage--live.is-full {
+    position: fixed !important; inset: 0; z-index: 1000; width: auto; height: 100dvh !important; min-height: 0 !important;
+    margin: 0 !important; border: 0; border-radius: 0; background: #0c0b0a;
+  }
+  html.has-full, html.has-full body { overflow: hidden; }
+  /* the layer's section (and the page) rise over the header and the sections after it while it is full screen */
+  html.has-full main { position: relative; z-index: 1000; }
+  html.has-full main > section:has(.is-full) { position: relative; z-index: 1000 !important; }
 }

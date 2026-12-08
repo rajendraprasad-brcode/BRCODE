@@ -11,8 +11,9 @@ const CHEVRON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7.5 6
 function fit(root, sheet) {
   if (!mq.matches) { root.style.removeProperty('--view-lift'); root.dispatchEvent(new Event('refit')); return; }
   const H = root.clientHeight, S = sheet.offsetHeight; if (!H) return;
-  // the model's centre goes to the middle of what the sheet leaves open
-  const lift = Math.max(0, Math.min(0.32, (S + GAP) / (2 * H)));
+  // the model's centre goes to the middle of what the sheet leaves open (a little under it, so a tall model keeps
+  // its top in the frame; the sheet's frosted top edge may overlap its foot)
+  const lift = Math.max(0, Math.min(0.32, 0.85 * (S + GAP) / (2 * H)));
   const was = parseFloat(root.style.getPropertyValue('--view-lift')) || 0;
   if (Math.abs(lift - was) < 0.004) return;
   root.style.setProperty('--view-lift', lift.toFixed(3));
@@ -33,8 +34,40 @@ function sheetToggle(root, bar) {
   bar.appendChild(b);
 }
 
+// full screen: the tool covers the whole phone screen (a fixed layer over the page; iPhone Safari has no element
+// full screen), and leaves it from its own Exit button, the Esc key or the phone's back gesture
+const EXPAND = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>';
+const CLOSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+let open = null; // the layer that is full screen now, and how to close it
+
+function fullToggle(layer, host) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'full-toggle';
+  const set = on => {
+    layer.classList.toggle('is-full', on);
+    document.documentElement.classList.toggle('has-full', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? 'Exit full screen' : 'Open in full screen');
+    b.innerHTML = on ? `${CLOSE}<span>Exit full screen</span>` : EXPAND;
+  };
+  const close = () => { if (open?.layer !== layer) return; open = null; set(false); layer.scrollIntoView({ block: 'center' }); };
+  set(false);
+  b.addEventListener('click', () => {
+    if (open?.layer === layer) { history.state?.brFull ? history.back() : close(); return; }
+    if (open) open.close();
+    open = { layer, close }; set(true);
+    history.pushState({ brFull: true }, '');
+  });
+  host.appendChild(b);
+}
+addEventListener('popstate', () => open?.close());
+addEventListener('keydown', e => { if (e.key === 'Escape' && open) history.state?.brFull ? history.back() : open.close(); });
+
 function init() {
   const tools = [];
+  document.querySelectorAll('.app.ui').forEach(app => fullToggle(app, app.querySelector(':scope > .app__pane--open') || app));
+  const stage = document.querySelector('.hero__stage--live'), estRoot = stage?.querySelector('[data-estate]');
+  if (stage && estRoot) fullToggle(stage, estRoot);
   document.querySelectorAll('.app.ui').forEach(app => {
     const sheet = app.querySelector(':scope > .app__pane--list'); if (!sheet) return;
     const bar = sheet.querySelector('.cfg__bar'); if (bar) sheetToggle(app, bar);
