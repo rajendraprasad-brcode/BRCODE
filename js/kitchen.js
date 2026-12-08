@@ -145,6 +145,8 @@ class Kitchen {
     const d = Math.max(1.6 / tv, (L / 2 + side + 0.6) / th) + 0.6;
     const target = new THREE.Vector3(-side * 0.6, 1.0, state.layout === 'island' ? -0.5 : -0.9);
     const pos = new THREE.Vector3(0.42, 0.5, 1).normalize().multiplyScalar(d).add(target);
+    // the haze starts just past the kitchen, wherever the camera stands (a tall phone frame stands it far back)
+    const fog = this.stage.scene.fog; if (fog) { fog.near = Math.max(8, d - 2); fog.far = Math.max(15, d + 5); }
     if (snap || reduce) { this.stage.camera.position.copy(pos); this.stage.controls.target.copy(target); this.stage.controls.update(); this.stage.wake(); }
     else this.stage.fly(pos.toArray(), target.toArray(), 800);
   }

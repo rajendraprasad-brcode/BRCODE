@@ -2,9 +2,10 @@
 // page yet, it starts its 3D (only that one: the others stay pre-rendered stills) and presses a few of its own
 // options in turn (a finish, a door style, a layout), with a "Demo" chip on the frame. The first real click, tap or
 // key anywhere stops every demo for good, and the visitor carries on from what is on screen.
-// Off under reduced motion, on phones and touch screens (their GPU is kept for what the visitor does), and with ?live.
+// On a phone or touch screen a tap stops it, or a sideways drag on a 3D view; scrolling the page past it does not.
+// Off under reduced motion and with ?live.
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const lite = matchMedia('(max-width: 639px), (pointer: coarse)').matches;
+const touch = matchMedia('(pointer: coarse)').matches;
 const STEP = 2600, SETTLE = 1600;
 
 // each tour: the configurator, then the options it presses, in order (it loops while on screen)
@@ -26,14 +27,43 @@ const TOURS = [
     '[data-pd-glass="clear"]', '[data-pd-rail="steel"]']],
 ];
 
+// a phone's option sheet scrolls: bring the option the demo presses into its view (the sheet only, never the page)
+function reveal(b) {
+  for (let el = b.parentElement; el && el !== document.body; el = el.parentElement) {
+    const cs = getComputedStyle(el);
+    if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth) {
+      const r = b.getBoundingClientRect(), q = el.getBoundingClientRect();
+      if (r.left < q.left || r.right > q.right) el.scrollBy({ left: r.left - q.left - (q.width - r.width) / 2, behavior: 'smooth' });
+    }
+    if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight) {
+      const r = b.getBoundingClientRect(), q = el.getBoundingClientRect();
+      if (r.top < q.top + 56 || r.bottom > q.bottom) el.scrollBy({ top: r.top - q.top - 64, behavior: 'smooth' });
+      break;
+    }
+  }
+}
+
 function init() {
-  if (reduce || lite || new URLSearchParams(location.search).has('live') || !('IntersectionObserver' in window)) return;
+  if (reduce || new URLSearchParams(location.search).has('live') || !('IntersectionObserver' in window)) return;
   const tours = [];
   let stopped = false;
   const stopAll = () => { stopped = true; tours.forEach(t => t.stop()); };
   // a real action anywhere ends the demos (scrolling does not: the visitor is still looking)
   const SCROLL_KEYS = new Set(['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End', ' ', 'Shift', 'Tab']);
-  addEventListener('pointerdown', e => { if (e.isTrusted) stopAll(); }, { capture: true, passive: true });
+  // a finger on the page may only be scrolling: a tap (a click) or a sideways drag on a 3D view is the real action
+  let t0 = null;
+  addEventListener('pointerdown', e => {
+    if (!e.isTrusted) return;
+    if (e.pointerType === 'touch') { t0 = e.target.closest?.('.viewer') ? { x: e.clientX, y: e.clientY } : null; return; }
+    stopAll();
+  }, { capture: true, passive: true });
+  addEventListener('pointermove', e => {
+    if (!t0 || !e.isTrusted) return;
+    const dx = Math.abs(e.clientX - t0.x), dy = Math.abs(e.clientY - t0.y);
+    if (dx > 12 && dx > dy) { t0 = null; stopAll(); } else if (dy > 12) t0 = null;
+  }, { capture: true, passive: true });
+  // folding the phone's option sheet only makes room to watch
+  addEventListener('click', e => { if (e.isTrusted && !e.target.closest?.('.sheet-toggle')) stopAll(); }, { capture: true });
   addEventListener('keydown', e => { if (e.isTrusted && !SCROLL_KEYS.has(e.key)) stopAll(); }, { capture: true });
 
   for (const [sel, steps] of TOURS) {
@@ -41,7 +71,7 @@ function init() {
     const frame = app.querySelector('.app__pane--open') || app;
     const chip = document.createElement('p');
     chip.className = 'demo-chip'; chip.setAttribute('aria-hidden', 'true');
-    chip.innerHTML = '<i></i>Demo · click anything to take over';
+    chip.innerHTML = touch ? '<i></i>Demo · tap to take over' : '<i></i>Demo · click anything to take over';
     frame.appendChild(chip);
     let k = 0, timer = 0, seen = 0, booted = false, onScreen = false;
     const press = () => {
@@ -52,6 +82,7 @@ function init() {
         const c = app.querySelector(sel); k = (k + 1) % steps.length; if (c && !c.hidden) { b = c; wait = ms; }
       }
       if (b) {
+        reveal(b);
         b.classList.add('is-demo-press'); setTimeout(() => b.classList.remove('is-demo-press'), 700);
         b.click();
       }

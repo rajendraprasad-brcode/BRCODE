@@ -125,6 +125,7 @@ export class Stage {
     new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; if (this.visible) this.wake(); }, { rootMargin: '120px' }).observe(el);
     if (post) this.setupPost(post);
     new ResizeObserver(() => this.resize()).observe(el);
+    (el.closest('[data-live]') || el).addEventListener('refit', () => this.refit());
     el.classList.add('is-live');
   }
   // the finishing chain: a multisampled HDR render, ambient occlusion in the corners and contacts,
@@ -173,7 +174,21 @@ export class Stage {
     this.renderer.setSize(r.width, r.height, false);
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(r.width, r.height); }
     this.camera.aspect = r.width / r.height; this.camera.updateProjectionMatrix();
+    this.size = { w: r.width, h: r.height }; this.lift = this.liftTarget(); this.applyLift();
     this.resizers.forEach(f => f(r)); this.wake();
+  }
+  // a phone floats the options over the lower part of the view (css/mobile.css sets --view-lift, a share of the
+  // height): the picture is lifted by that much, so the model sits in the open part above the options
+  liftTarget() { return parseFloat(getComputedStyle(this.el).getPropertyValue('--view-lift')) || 0; }
+  applyLift() {
+    const s = this.size; if (!s) return;
+    if (this.lift) this.camera.setViewOffset(s.w, s.h, 0, s.h * this.lift, s.w, s.h); else this.camera.clearViewOffset();
+    this.dirty = true;
+  }
+  // the options sheet opened or closed: glide the picture to its new place
+  refit() {
+    const t = this.liftTarget(), from = this.lift || 0; if (Math.abs(t - from) < 0.001) return;
+    this.tween(420, k => { this.lift = from + (t - from) * k; this.applyLift(); });
   }
   addPause(what) {
     const b = document.createElement('button');

@@ -437,7 +437,8 @@ class Estate {
   floorPose(i) {
     const fy = floorY(i), a = (this.stage.camera.aspect || 2) * (this.stage.freeFrac ?? 1), d = 3.6 * Math.max(1, 1.4 / a);
     // on a portrait frame the card covers the lower part: aim lower so the plan sits above it
-    const dy = a < 1 ? -0.75 : 0;
+    // (a phone lifts the whole picture above its floating card instead: Stage.lift, js/mobile.js)
+    const dy = a < 1 && !this.stage.lift ? -0.75 : 0;
     return { pos: [d * 0.48, fy + d * 0.78 + dy, d * 0.72], target: [0, fy + 0.05 + dy, 0.05] };
   }
   async closeFloor() {
@@ -457,7 +458,9 @@ class Estate {
     const zones = this.floors[this.floor].userData.zones;
     zones.forEach(z => { const on = z.userData.flat.id === id; z.material.emissiveIntensity = on ? 0.55 : 0; this.stage.tween(400, k => (z.scale.y = on ? 1 + k * 5 : 1)); });
     const fy = floorY(this.floor), f = this.flat;
-    this.stage.fly([f.x * 2.2 + 1.2, fy + 1.9, f.z * 2.2 + 2.0], [f.x, fy + 0.05, f.z], 1000);
+    // a tall phone frame is narrow: stand further back so the flat and its neighbours stay in view
+    const s = Math.max(1, 0.95 / (this.stage.camera.aspect || 2));
+    this.stage.fly([f.x + (f.x * 1.2 + 1.2) * s, fy + 1.9 * s, f.z + (f.z * 1.2 + 2.0) * s], [f.x, fy + 0.05, f.z], 1000);
     this.render();
   }
   async enterWalk() {
