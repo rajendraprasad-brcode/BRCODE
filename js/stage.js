@@ -122,7 +122,8 @@ export class Stage {
 
     this.tweens = new Set(); this.updaters = new Set(); this.resizers = new Set();
     this.visible = false; this.paused = false; this.dirty = true; this.clock = new THREE.Clock();
-    new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; if (this.visible) this.wake(); }, { rootMargin: '120px' }).observe(el);
+    // a phone starts drawing further ahead: its first frame (the shaders compiling) is ready before the view arrives
+    new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; if (this.visible) this.wake(); }, { rootMargin: lite ? '400px' : '120px' }).observe(el);
     if (post) this.setupPost(post);
     new ResizeObserver(() => this.resize()).observe(el);
     (el.closest('[data-live]') || el).addEventListener('refit', () => this.refit());
@@ -235,7 +236,8 @@ export class Stage {
 // it for a moment. ?live starts every viewer at once (posters, checks).
 // On a desktop a viewer also starts as it comes near the screen, so its floating 3D option panel is already up when
 // the visitor arrives: one look from the first frame, never the HTML panel swapping for the 3D one. A started viewer
-// still draws nothing while it is off screen (Stage.visible). Phones and touch screens keep the HTML and start on use.
+// still draws nothing while it is off screen (Stage.visible). Phones and touch screens keep the HTML options (a sheet
+// floating over the view, css/mobile.css) and start the same way, a little nearer the screen.
 export const liveAll = new URLSearchParams(location.search).has('live');
 export function onFirstUse(root, start, { dwell = 450 } = {}) {
   let done = false, timer = 0;
@@ -252,8 +254,10 @@ export function onFirstUse(root, start, { dwell = 450 } = {}) {
   if (liveAll) { go(); return; }
   now.forEach(t => root.addEventListener(t, go, { capture: true, passive: true }));
   root.addEventListener('pointermove', rest, { passive: true }); root.addEventListener('pointerleave', leave);
-  if (!lite && 'IntersectionObserver' in window) {
-    near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) go(); }, { rootMargin: '700px 0px' });
+  // a phone starts it nearer the screen (one 3D view at a time is built ahead), so its full-frame 3D is live on
+  // arrival, never the wide still in the tall frame first
+  if ('IntersectionObserver' in window) {
+    near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) go(); }, { rootMargin: lite ? '500px 0px' : '700px 0px' });
     near.observe(root);
   }
 }

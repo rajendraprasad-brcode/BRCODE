@@ -15,6 +15,16 @@
   .app.ui > .app__pane--open > .viewer { position: absolute; inset: 0; height: auto; }
   /* the still under the live view rises with it, so nothing jumps when the 3D takes over */
   .app.ui .viewer__poster, .est .viewer__poster { transform: translateY(calc(var(--view-lift, 0) * -100%)); transition: transform .42s cubic-bezier(.2, .8, .2, 1); }
+  /* the configurators' stills are wide desktop shots, a thin strip in the tall phone frame: the frame shows a quiet
+     loading ring instead until the 3D draws its first frame (the still comes back only if the 3D cannot run) */
+  .app.ui:not(.is-fallback) .viewer:not(.has-frame, .is-fallback) > .viewer__poster { opacity: 0; }
+  .app.ui:not(.is-fallback) .viewer:not(.has-frame, .is-fallback)::after {
+    content: ""; position: absolute; left: 50%; top: calc(50% - var(--view-lift, .22) * 100%); width: 34px; height: 34px; margin: -17px 0 0 -17px;
+    border-radius: 50%; border: 2px solid rgb(255 255 255 / .12); border-top-color: var(--p-accent); animation: viewer-spin .9s linear infinite;
+  }
+  @keyframes viewer-spin { to { transform: rotate(360deg); } }
+  /* the tower's turning film fills the tall frame (the tower stands in its middle) until the live tower takes over */
+  .est .viewer__video { object-fit: cover; }
 
   /* the options: a frosted sheet over the lower part of the view, its own scroll, the title bar fixed on top */
   .app.ui > .app__pane--list {
