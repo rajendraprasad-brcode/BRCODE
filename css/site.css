@@ -668,6 +668,10 @@ main > section.team { height: auto; min-height: auto; overflow: visible; padding
 .close__word { font-size: calc(100cqi / 4.27); white-space: nowrap; }
 /* the bottom line: copyright on the left, credits on the right, one row (the empty social slot takes no room) */
 .footer__legal .socials:empty { display: none; }
+/* the company's contact lines under the footer's statement */
+.footer__contact { display: grid; gap: 6px; margin-top: var(--s-4); font-style: normal; font-size: .92rem; line-height: 1.45; color: var(--p-muted); }
+.footer__contact a { color: var(--p-ink); text-decoration: none; width: fit-content; }
+.footer__contact a:hover { color: var(--p-accent); }
 .footer__legal { align-items: center; }
 .footer__legal .credits { flex: 0 1 auto; width: auto; text-align: right; }
 @media (max-width: 640px) {

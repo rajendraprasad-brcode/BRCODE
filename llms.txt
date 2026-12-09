@@ -14,4 +14,10 @@ Industries: real estate, architecture and interiors, furniture, modular kitchens
 
 ## Company
 - [Home](https://brcode.ai/): live demos of every tool.
-- [About us](https://brcode.ai/about): three founders with 10+ years each in IT and AI.
+- [About us](https://brcode.ai/about): founded by Koppala Rajendra Prasad, 10+ years in IT and AI.
+
+## Contact
+
+- Email: rajendraprasad@brcode.ai
+- Phone: +49 176 63442344
+- Address: Rohrackerstraße 95, Hedelfingen, 70329 Stuttgart, Germany
